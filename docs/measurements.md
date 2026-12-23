@@ -93,6 +93,20 @@ The numbers behind the constants that docs/design.md does not already give
   keeps the crooked starts as before (|y| at the cell centres 2.81 ->
   2.90 mm, 2.77-3.6 over the sweep); 10-12 with 20 let one edge
   through (23 mm off).
+- Races speed up at `RACE_ACCEL_MM_S2` (2000) and brake at `ACCEL` (3000)
+  since 12-23 (both at 2000 before; from recordings, still to validate on
+  the robot, `ACCEL 2000` before the race is the old braking). Braking at
+  3000 did not slip: the encoders' travel against the front IR over the
+  last ~135 mm of the real straights -1.6 mm at 900 (16), -3.3 at 800 (12),
+  -0.8 at 600 (10), -2.4 at 300 (22) (medians; -20 at 5000, one), and the
+  heading against the walls changed +0.1 deg at 900 (sd 2.1), +0.3 at 800.
+  The run-up is what slipped on 11-17: at 3000 to 900 the right wheel
+  counted 50-70 mm/s more at 500-700 mm/s, the PWM not at its limit. It
+  is not always so (+0.5 deg, sd 3.8, on 16 earlier straights): the floor
+  and the wheels decide, so `TUNE RACE_ACCEL` is there to look for its limit
+  between 2000 and 3000 and goes once found. Time over 600 routes of random
+  mazes (host): braking at 3000 -1.5 % (2.4 17.34 -> 17.07 s, 2.5 13.98 ->
+  13.76, 2.6 13.34 -> 13.14); a run-up at 2500 another -1.1 %, at 3000 -1.8 %.
 - Curves at 400 mm/s: 2.3 m/s^2 sideways (braking at 5 slipped, 3 was near
   the grip limit), 4400 deg/s^2 at the ramps (in-place turns use 5000),
   outer wheel at 560 mm/s. The robot follows the reference a few ms late,

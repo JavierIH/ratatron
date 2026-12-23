@@ -122,6 +122,7 @@ static float ir_delay = IR_DELAY_MS;            // ms
 static float front_track = FRONT_TRACK_MM;      // mm
 static float front_ref = FRONT_TRACK_REF_MM;    // mm
 static float align_ref = FRONT_WALL_REF_MM;     // mm
+static float race_accel = RACE_ACCEL_MM_S2;     // mm/s^2
 static float late_margin = SEARCH_LATE_MARGIN_MM;   // mm
 static float settle_mm = SETTLE_MM, settle_deg = SETTLE_DEG;
 static float curve_radius = CURVE_RADIUS_MM, curve_ramp = CURVE_RAMP_MM, curve_angle = CURVE_ANGLE_DEG;
@@ -488,7 +489,7 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
     if(!curve_from_tuning(&curve)
        || !path_start(&run, path, &curve, CELL_MM, (float)cruise_speed,
                       fminf((float)curve_speed, curve_speed_limit(&curve)),
-                      ex ? (float)params.accel : fminf((float)params.accel, RACE_ACCEL_MM_S2), (float)params.accel)){
+                      ex ? (float)params.accel : fminf((float)params.accel, race_accel), (float)params.accel)){
         print("!! invalid route\n");
         return MOVE_LOST;
     }
@@ -820,6 +821,7 @@ static const tunable_t TUNABLES[] = {
     {"FRONT_TRACK", &front_track, 100.0f, 250.0f, 0},
     {"FRONT_REF", &front_ref, 60.0f, 130.0f, 1},
     {"ALIGN_REF", &align_ref, 60.0f, 130.0f, 1},            // 94: the alignment before 12-23
+    {"RACE_ACCEL", &race_accel, 500.0f, 3000.0f, 0},
     {"WHEEL_DIFF", &control_cfg.wheel_diff, -0.05f, 0.05f, 3},
     {"TICKS_MM", &control_cfg.ticks_per_mm, 8.5f, 9.6f, 3},
     {"LATE_MARGIN", &late_margin, 0.0f, 60.0f, 0},
