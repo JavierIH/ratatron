@@ -38,7 +38,8 @@ Without the robot:
   `docs/faults/race-position-2026-12-23.md`): on the recordings of the 57 real
   races, the lateral error after a curve goes from 11.3 to 5.6 mm rms with the
   new rules (`ratatron rules`, no simulator); simulated, races that reach the
-  goal of 526 real mazes 78 to 99 %, 1-2 % sooner. Not on the robot yet. Next:
+  goal of 526 real mazes 78 to 99 %, 1-2 % sooner (on a floor that kicks the
+  heading 2 deg every 720 mm, 51 to 97 %). Not on the robot yet. Next:
   the plan of `docs/testing.md`, then delete what showed nothing and the knobs,
   and merge.
 

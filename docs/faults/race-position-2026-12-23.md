@@ -139,6 +139,8 @@ back:
 | turns in place that miss by 1.5 deg, sd (526 mazes) | 58.6 | 98.7 |
 | battery at 85 % | 60.9 | 98.6 |
 | walls 3 mm off | 61.8 | 98.0 |
+| walls 5 / 7 mm off | 54.7 / 53.0 | 98.1 / 97.8 |
+| every random error of this list doubled at once | 16.0 | 83.5 |
 | the floor turns it at random (joints), sd 2 deg every 720 mm | 28.0 | 95.2 |
 | the same, 4 deg / 3 deg every 360 mm | 8.9 / 6.7 | 84.0 / 84.6 |
 

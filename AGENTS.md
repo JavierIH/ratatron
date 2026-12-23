@@ -375,8 +375,8 @@ search leg; the dump comes when the run ends).
 - Memory: the map and planner are sized for 16x16 in every build
   (`PRACTICE_MAZE` only changes the goal). With the tools (`practice`,
   `dev`): RAM 79.7 % (~4.1 KB left for the stack, ~1.5 KB of it
-  used), flash 95.0 % of 62 KB (3.1 KB left); `competition`: RAM 48.0 %,
-  flash 86.0 % (8.7 KB left).
+  used), flash 95.1 % of 62 KB (3.0 KB left); `competition`: RAM 48.0 %,
+  flash 86.2 % (8.6 KB left).
   Keep that headroom: report sizes after every change,
   reuse buffers (the search's legs borrow the speed run's route buffer).
 - Health checks and clock (details in `docs/design.md`): `STATUS` shows the

@@ -12,7 +12,7 @@ state of each issue in `ISSUES.md`.
 - Simulator: 523 of 523 searches end with the optimal path verified,
   182 s on average; 0 searches fail in 4184 with 3 % noise (4 before
   11-11); the race's route to the goal takes 17.5 s at 900/400.
-  `make -C firmware/test/host`: 3963 checks; tools: 34 tests.
+  `make -C firmware/test/host`: 9893 checks; tools: 40 tests.
 - Robot: flashed 11-13 (`practice`) with all of it, and validated that
   day (`docs/testing.md`, session of 11-13): the wall-end hold of the
   centring (GitHub issue #1), `IR_DELAY_MS` 22, races that only read the
@@ -20,8 +20,8 @@ state of each issue in `ISSUES.md`.
 - Races, since 12-23 on the branch `race-speed`, still to run on the robot:
   they correct their place along the route
   (`docs/faults/race-position-2026-12-23.md`).
-- Sizes on it: `competition` RAM 48.0 %, flash 86.0 % (8.7 KB free);
-  `practice`/`dev` RAM 79.7 %, flash 95.0 % (3.1 KB free; the knobs of the
+- Sizes on it: `competition` RAM 48.0 %, flash 86.2 % (8.6 KB free);
+  `practice`/`dev` RAM 79.7 %, flash 95.1 % (3.0 KB free; the knobs of the
   next session go after it).
 
 ## Rules that hold (do not break them)
