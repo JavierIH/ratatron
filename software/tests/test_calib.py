@@ -251,7 +251,8 @@ class TestCalibAnalyze(unittest.TestCase):
         self.assertAlmostEqual(number(r"TUNE CURVE_ANGLE ([\d.]+)", text), 92.0, delta=0.4)
 
     def test_continuous_run(self):
-        # CAL RUN: a cell, a right curve, 270 mm at 500 mm/s; exits 12 mm left, ends 2 mm off.
+        # CAL RUN: a cell, a right curve, 270 mm at 500 mm/s; exits 12 mm left, ends 2 mm off. The wall ahead of the
+        # curve (its cell's centre 85.5 mm after its start) is 8 mm nearer than the route has it.
         period, v, tpm, mpd = 4, 500.0, 9.05, 400 / 90 / 9.05
         radius, ramp = 70.0, 30.0
         length = radius * math.pi / 2 + ramp
@@ -282,10 +283,12 @@ class TestCalibAnalyze(unittest.TestCase):
             seen = max(0.0, s - v * 0.05)
             walls = seen < c0 - 10 or seen > c1
             sl, sr = (fl_raw_for(84 - lateral_at(seen)), fl_raw_for(84 + lateral_at(seen))) if walls else (0, 0)
+            ahead = c0 + 85.5 - 8.0 - max(0.0, s - v * 0.022) if s < c0 else 200.0
+            pair = 88 + ahead if ahead < 62 else 150 + (ahead - 62) / 1.35
             half_rot = heading_at(s) * mpd * tpm
             done = s >= stop
             p = 0 if done else 400
-            rows.append((s * tpm + half_rot, s * tpm - half_rot, p, p, fl_raw_for(300), fl_raw_for(300), sl, sr,
+            rows.append((s * tpm + half_rot, s * tpm - half_rot, p, p, fl_raw_for(pair - 7.5), fl_raw_for(pair + 7.5), sl, sr,
                          s * 10, heading_at(s) * 100))
             if done:
                 break
@@ -323,6 +326,12 @@ class TestCalibAnalyze(unittest.TestCase):
         self.assertNotIn("encoder heading", text[:text.index("straight 2")])
         self.assertAlmostEqual(number(r"encoder heading ([-+\d.]+)", second),
                                math.degrees(-10.0 / (stop - c1)), delta=0.3)
+        curve = text[text.index("curve 1 R"):]
+        self.assertAlmostEqual(number(r"curve 1 R at (\d+) mm", curve), c0, delta=2)
+        self.assertAlmostEqual(number(r"lateral ([-+\d.]+) before", curve), 0.0, delta=0.5)
+        self.assertAlmostEqual(number(r"before, ([-+\d.]+) after", curve), 12.0, delta=1.0)
+        self.assertAlmostEqual(number(r"started ([-+\d.]+) mm late", curve), 8.0, delta=1.0)
+        self.assertNotIn("curve 2", text)
 
     def test_chain_follows_the_heading_across_moves(self):
         # Two straights: the first runs 2 deg left of the encoders, the second turns 2 deg right and stops square.

@@ -37,6 +37,9 @@ CELL_MM = 180
 SENSORS = ("fl", "fr", "sl", "sr")
 IR_DELAY_MS = 22            # as in robot_config.h: the IR report the robot's past
 SQUARE_MM_PER_DEG = 1.2     # as in robot_config.h: FL - FR per degree of yaw
+# The front pair as in robot_config.h: centred in a cell facing its wall, and what it reads short from FAR_MM to FAR_MAX_MM.
+FRONT_CENTRED_MM = 88.0
+FRONT_FAR_MM, FRONT_FAR_GAIN, FRONT_FAR_MAX_MM = 150.0, 0.35, 200.0
 # Side readings move ~1 mm per degree of yaw (sensors at the nose); fitted on the ring, 2026-09-26.
 SIDE_LEVER_MM = 55.0        # per radian
 
@@ -133,6 +136,12 @@ def stdev(values):
         return 0.0
     m = mean(values)
     return math.sqrt(sum((v - m) ** 2 for v in values) / (len(values) - 1))
+
+
+def interpolate(values, x):
+    """`values` at the fractional index x (the first one before them)."""
+    i = int(max(x, 0.0))
+    return values[-1] if i + 1 >= len(values) else values[i] + (values[i + 1] - values[i]) * (max(x, 0.0) - i)
 
 
 def average_ticks(rec):
@@ -607,11 +616,62 @@ def wall_parallel(seen, fwd, rot, base, min_span=100):
     return math.degrees(slope)
 
 
+def run_curves(ref_f, ref_r, angle, length):
+    """(start, end, direction) of every curve of a move, mm of its reference:
+    the heading passes the middle of each 90 deg half a curve from both."""
+    curves, base, i = [], 0.0, 1
+    while i < len(ref_r):
+        off = ref_r[i] - base
+        if abs(off) >= angle / 2 and ref_f[i] > ref_f[i - 1]:       # not a turn in place
+            d = 1 if off > 0 else -1
+            back = (off - d * angle / 2) / (ref_r[i] - ref_r[i - 1])
+            middle = ref_f[i] - back * (ref_f[i] - ref_f[i - 1])
+            curves.append((middle - length / 2, middle + length / 2, d))
+            base += d * angle
+            while i < len(ref_r) and ref_f[i] < middle + length / 2:
+                i += 1
+        i += 1
+    return curves
+
+
+def curve_report(rec, out, curves, at, lateral, speed):
+    """Per curve: the lateral error the side walls gave before and after it,
+    and how late it started for the wall ahead in its cell. `at`: mm of the
+    reference where each sample's IR readings were taken."""
+    v0 = rec.number("curve_pre_v0", 300.0)
+    offs, lates = [], []
+    for n, (start, end, d) in enumerate(curves):
+        since = max(curves[n - 1][1] if n else 0.0, start - 60)
+        until = min(curves[n + 1][0] if n + 1 < len(curves) else end + 20, end + 20)
+        before = [lateral[i] for i in lateral if since - 8 <= at[i] <= start + 8]
+        after = [lateral[i] for i in lateral if end - 8 <= at[i] <= until + 8]
+        v = speed[min(range(rec.n), key=lambda i: abs(at[i] - (start + end) / 2))]
+        pre = rec.number("curve_pre", 4.5) + rec.number("curve_pre_slip", 0.0) * max(v * v - v0 * v0, 0.0) / (480.0 ** 2 - v0 * v0)
+        late = []
+        for i in range(rec.n):
+            fl, fr = (rec.ir_mm(s, rec.data["raw_" + s][i]) for s in ("fl", "fr"))
+            if since - 15 <= at[i] < start and abs(fl - fr + 15) <= 30 and (fl + fr) / 2 <= FRONT_FAR_MAX_MM:
+                ahead = (fl + fr) / 2 + max((fl + fr) / 2 - FRONT_FAR_MM, 0) * FRONT_FAR_GAIN - FRONT_CENTRED_MM
+                late.append(start - pre + CELL_MM / 2 - at[i] - ahead)
+        late = [mm for mm in late if abs(mm) < CELL_MM / 4]     # farther is another wall
+        offs += [mean(after)] if after else []
+        lates += [mean(late)] if late else []
+        out.append("  curve %d %s at %.0f mm, %.0f mm/s: lateral %s before, %s after; started %s"
+                   % (n + 1, "R" if d > 0 else "L", start, v, "%+.1f" % mean(before) if before else "?",
+                      "%+.1f" % mean(after) if after else "?",
+                      "%+.1f mm late by the wall ahead" % mean(late) if late else "with no wall ahead in reach"))
+    rms = ["%s %.1f mm rms (%d)" % (what, math.sqrt(mean([mm * mm for mm in values])), len(values))
+           for what, values in (("lateral after a curve", offs), ("starts by the wall ahead", lates)) if values]
+    if rms:
+        out.append("  curves: " + ", ".join(rms))
+
+
 def analyze_run(rec, out):
     """CAL RUN: a whole continuous move of a run (a speed run to the goal, a
     search leg). Per straight between curves: how far off the centre line
     the side walls put the robot once they read that straight, at its end
-    and at worst, and the heading offset the centring asked for."""
+    and at worst, and the heading offset the centring asked for; then each
+    curve (curve_report)."""
     tpm = rec.number("ticks_per_mm", 9.05)
     mpd = rec.number("turn_ticks", 400) / 90 / tpm
     angle = curve_encoder_angle(rec, min(rec.number("curve", 480.0), rec.number("fast", 900.0)))
@@ -675,6 +735,9 @@ def analyze_run(rec, out):
         if parallel is not None:
             out.append("    parallel to the walls at encoder heading %+.1f deg (%d readings over %.0f mm)"
                        % (parallel, len(seen), fwd[seen[-1][0]] - fwd[seen[0][0]]))
+    lag = IR_DELAY_MS / rec.period
+    at = [interpolate(fwd, i - lag) - fwd[first] + ref_f[first] for i in range(rec.n)]
+    curve_report(rec, out, run_curves(ref_f[:end], ref_r[:end], angle, rec.number("curve_len", 140.0)), at, lateral, v)
     out.append("  (lateral > 0: left of the centre; deg > 0: to the right)")
     out.append("       s mm   v mm/s  lateral        asked       encoders")
     last = None
