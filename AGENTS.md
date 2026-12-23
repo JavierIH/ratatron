@@ -192,11 +192,12 @@ Strategy code is pure C with no HAL, so the same files run on the PC tests.
 - `control.c/.h` (pure): the speed control. Trapezoidal motion profiles, two
   position loops (forward mm, rotation deg) with a motor-model feedforward,
   settling integrals against static friction, and the wall centring
-  (`steer_step()`).
+  (`steer_step()`; through a curve, `steer_keep()` and `steer_hold()`).
 - `path.c/.h` (pure): continuous runs through several cells. A reference
   generator stepped in SysTick in place of the profiles: straights on the
   cells' centre lines, a clothoid-arc-clothoid 90 deg curve inside every cell
-  where the route turns, speed limits and braking for the curves and the end.
+  where the route turns, speed limits and braking for the curves and the end;
+  and what a race knows of its place: `path_carry()`, `path_front()`.
 - `motion.h`: the robot actions the strategies use. `motion.c` implements
   them on the robot; `firmware/test/host/sim.c` implements them in a simulated maze.
 - `motion.c`: SysTick steps the profiles (or the path), the centring and the
@@ -226,7 +227,8 @@ Strategy code is pure C with no HAL, so the same files run on the PC tests.
   tests); `control_sim.c` runs `control.c` (and `path.c`: `sim_path()`)
   against simulated motors (first order, friction, stiction, dead time),
   quantised encoders, delayed side IR and the chassis' stick-slip in yaw
-  (speed-control tests).
+  (speed-control tests); `replay.c` (`build/replay`) runs `path.c` and
+  `control.c` on a real race's recording, for `ratatron rules`.
 - `software/ratatron/monitor/monitor.py` (`ratatron monitor`): live maze monitor + console (no curses: escape
   codes in 24-bit colour, raw keys). Rebuilds the map from the telemetry,
   recomputes the route with a Python port of the planner (costs read from
@@ -240,6 +242,8 @@ Strategy code is pure C with no HAL, so the same files run on the PC tests.
 - `software/ratatron/calib/analyze.py` (`ratatron calib`): reports and suggested constants from those CSVs;
   `--chain` follows the encoder heading against the walls over a session;
   `--delay` measures the IR delays (turns, wall approaches).
+- `software/ratatron/calib/rules.py` (`ratatron rules`): the races' position
+  rules on the robot's own recordings, no simulator (`software/tests/test_rules.py`).
 - `ratatron dashboard`: live panel for `diag_test`.
 - The simulator: [ratasim](https://github.com/JavierIH/ratasim) (`ratasim`), its `docs/simulator.md`.
 
@@ -342,13 +346,19 @@ search leg; the dump comes when the run ends).
     limit.
   - The front IR are paired with where the robot was `IR_DELAY_MS` (22,
     measured on wall approaches 10-08) ago (the `trail` positions), and
-    used only with readings taken on a straight; the side IR answer in
-    0-8 ms (in-place turns).
+    used only with readings taken on a straight (for the next curve's start,
+    within 15 mm of one); the side IR answer in 0-8 ms on in-place turns,
+    20-24 in motion.
   - Centring: the classic wall follower, a PD on the turn rate (`KP` deg/s
     per mm off-centre, `KD` deg per mm the error changes): no yaw to learn,
     no delay to predict. Test centring changes with crooked (30-35 deg) and
     off-centre starts too, not only with the few degrees a turn leaves: the
     old controller passed those and ran a crooked robot along a wall.
+  - Races' position (12-23, `docs/faults/race-position-2026-12-23.md`; not yet
+    on the robot): the lateral error before a curve is along-track after it, the
+    wall ahead says where a curve starts, and curves run parallel to the walls
+    at a heading learnt from curve to curve. Check a change to any of it with
+    `ratatron rules` first (the real recordings), then in the simulator.
   - Side walls are read on the way in (`SIDE_PASS_MM`), not at the stop
     (posts give phantoms); right after a turn only "no wall" is recorded.
     Squaring on a front wall only within `SQUARE_MAX_SKEW_MM`.
@@ -363,9 +373,9 @@ search leg; the dump comes when the run ends).
     `OPTIMIZE_MAX_STEPS` 800 (400 left 3 of 520 real mazes short) in the search's OPTIM phase.
 - Memory: the map and planner are sized for 16x16 in every build
   (`PRACTICE_MAZE` only changes the goal). With the tools (`practice`,
-  `dev`): RAM 79.3 % (~4.2 KB left for the stack, ~1.5 KB of it
-  used), flash 92.8 % of 62 KB (4.4 KB left); `competition`: RAM 47.6 %,
-  flash 84.0 % (9.9 KB left).
+  `dev`): RAM 79.7 % (~4.1 KB left for the stack, ~1.5 KB of it
+  used), flash 95.0 % of 62 KB (3.1 KB left); `competition`: RAM 48.0 %,
+  flash 86.0 % (8.7 KB left).
   Keep that headroom: report sizes after every change,
   reuse buffers (the search's legs borrow the speed run's route buffer).
 - Health checks and clock (details in `docs/design.md`): `STATUS` shows the

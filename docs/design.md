@@ -56,14 +56,16 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   `STEER_HOLD_MM` (20) mm, and so does a wall that appears: the edges of
   a wall read short and long for ~5-16 mm (`docs/faults/centring.md`,
   section 11). It fades out over the last 40 mm of a move and before
-  every curve but one in the next cell, and holds its offset through a
-  curve until the IR read the new corridor, except over the curve's first
-  and last `STEER_CURVE_EDGE_MM` (8; the clothoid is there < 1 deg off the
-  axis): the only straight that curves in consecutive cells have, so a
-  staircase's error does not carry from curve to curve. After a route's
-  last curve, a final straight shorter than a cell only aligns with the
-  walls (no P term): a correction the stop cuts would leave the robot
-  yawed (`docs/faults/chained-curves-2026-11-23.md`). Defaults KP 8, KD 0.6, chosen in the simulator with the side
+  every curve but one in the next cell. Through a curve it waits at the
+  heading that runs parallel to the walls (the races' position, below), the
+  correction under way dropped, until the IR read the new corridor, except
+  over the curve's first and last `STEER_CURVE_EDGE_MM` (8; the clothoid is
+  there < 1 deg off the axis): the only straight that curves in consecutive
+  cells have, so a staircase's error does not carry from curve to curve.
+  After a route's last curve, a final straight shorter than a cell only
+  aligns with the walls (no P term): a correction the stop cuts would leave
+  the robot yawed (`docs/faults/chained-curves-2026-11-23.md`). Defaults
+  KP 8, KD 0.6, chosen in the simulator with the side
   IR 8 ms late (robust from 5 to 20 ms): against the old controller on the
   same robot model every case ends closer to the centre, crooked starts of
   30-35 deg included (`docs/faults/centring.md`). The controller it replaced
@@ -119,12 +121,28 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   curve and resumes it). The curve speed is capped by `FAST`, by the room to
   brake after the last curve, and by the motors (`CURVE_PWM_SHARE`: ~480
   mm/s; in the simulator 700 fell 15-57 mm behind and cut inside). The
-  centring holds its offset through a curve and restarts in the new
-  corridor once the delayed IR read it (between curves in consecutive
-  cells, over their first and last 8 mm: centring, above). The front sensors are only used with
-  readings taken on a straight.
+  centring waits through a curve (above). The front sensors are only used
+  with readings taken on a straight, or, for the next curve's start, within
+  15 mm of one (3 deg off its axis).
+- The races' position (since 12-23; recordings and simulation, not yet on the
+  robot: `docs/faults/race-position-2026-12-23.md`). There is no gyro and the
+  encoders are only the wheels, but a race reads more than its centring used.
+  A lateral error before a curve is an along-track one after its 90 deg, so
+  `path_carry()` moves all that follows by it. A wall ahead in a curve's cell
+  is seen from ~130 mm before the centre, ~40 before the curve starts, and
+  `path_front()` starts the curve where that wall says. The encoders' heading
+  drifts ~1 deg a curve against the walls: `steer_keep()` keeps an estimate of
+  the offset that runs parallel to them, corrected by what each corridor
+  shows and by how far off the line each curve ends, each trusted by its
+  noise (a Kalman filter of one value), and `steer_hold()` goes back to it no
+  faster than the centring turns (in one step, 15 deg read as `SLIPPED`).
+  Only curves use it: on a straight the wall follower needs no yaw. The
+  races before were `TUNE CARRY 0`, `FRONT_CURVE 0`, `STEER_DRIFT 0`,
+  `CURVE_PRE_SLIP 7`. `ratatron rules` checks them on the recordings of real
+  races, without a simulator.
 - Tuning the curves: `CAL CURVE [+-1] [mm/s]` from a cell centre (one cell, a
-  curve, one cell; best with side walls and a front wall in the last cell),
+  curve, one cell; best with side walls and a front wall in the last cell; with
+  `TUNE FRONT_CURVE 0`, or a wall ahead of the curve moves its start),
   then `software/ratatron/calib/analyze.py` reports where the side walls put the robot after
   the curve (wide = it started late) and where the front wall moved the
   stop, and suggests `CURVE_ANGLE` (FL - FR at the end; noisy, average
@@ -173,7 +191,11 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   at 480 slip 3 +6.8/+12.3, 5 +1.1/+2.0/+9.8, 7 +17.4 (once)/+4.6/0.0;
   slip 7 at 400 0.0, at 300 +0.4. Run to run +-5 mm (the start's yaw after
   the previous run's 180 varies -4..+2 deg); ~-2.7 mm per mm of slip, zero
-  near 7: the default.
+  near 7: the default until 12-23, 0 since. It fitted that staircase, not
+  the curve: with the start known by the wall ahead, a real curve ends as
+  far outside as it was made to wait (`docs/measurements.md`), and what
+  added up on E, the heading's drift and the lateral carried from curve to
+  curve, has its own rules now (the races' position, above).
 - Curve angle on the ring (layout F, 2026-09-26 20:03-20:31, CURVE_SLIP
   2.0, 300 mm/s): four `CAL CURVE` of one side round the island, back to
   the same spot. Physical rotation from FL-FR at a border stop (`CAL
