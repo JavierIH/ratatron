@@ -268,23 +268,26 @@ sim_result_t sim_turn(const plant_t *p, float deg, float speed, float accel){
     return run(p, 0.0f, 0.0f, 1.0f, deg, speed, accel, 0.0f, 0.0f);
 }
 
-// The path's cells (start cell centre at the origin, +y north): their centres, the heading the robot crosses them
-// with, 0-3 = NESW (curving ones -1: the centring is blind there), and their walls left and right of the heading
-// it enters them with (the plant's, but a curve's inner side, its exit, is open).
-typedef struct { int x, y; int8_t heading; uint8_t left, right; } path_cell_t;
+// The path's cells (start cell centre at the origin, +y north): their centres and, as entered [0] and as left [1],
+// the heading (0-3 = NESW) and the walls to its left and right: the plant's, but a curve's inner side is open on the
+// way in (its exit) and on the way out (its entry), its outer side there a wall.
+typedef struct { int x, y; uint8_t heading[2], left[2], right[2]; } path_cell_t;
 
 static uint8_t path_cells(const plant_t *p, const run_path_t *path, path_cell_t *out){
     static const int DX[4] = {0, 1, 0, -1}, DY[4] = {1, 0, -1, 0};
     int x = 0, y = 0, h = 0;
-    out[0] = (path_cell_t){0, 0, 0, (uint8_t)(p->walls_l & 1u), (uint8_t)(p->walls_r & 1u)};
+    const uint8_t l0 = p->walls_l & 1u, r0 = p->walls_r & 1u;
+    out[0] = (path_cell_t){0, 0, {0, 0}, {l0, l0}, {r0, r0}};
     for(uint8_t i = 0; i < path->cells; i++){
         x += DX[h];
         y += DY[h];
         const int8_t turn = path->turn ? path->turn[i] : 0;
         const unsigned c = i + 1u;
         const uint8_t left = c > 31 || (p->walls_l >> c & 1u), right = c > 31 || (p->walls_r >> c & 1u);
-        out[c] = (path_cell_t){x, y, (int8_t)(turn ? -1 : h), (uint8_t)(left && turn >= 0), (uint8_t)(right && turn <= 0)};
+        const uint8_t in = (uint8_t)h;
         h = (h + turn + 4) % 4;
+        out[c] = (path_cell_t){x, y, {in, (uint8_t)h}, {(uint8_t)(left && turn >= 0), (uint8_t)(turn ? turn > 0 : left)},
+                               {(uint8_t)(right && turn <= 0), (uint8_t)(turn ? turn < 0 : right)}};
     }
     return (uint8_t)(path->cells + 1);
 }
@@ -314,7 +317,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
     const uint8_t n_cells = sk ? path_cells(p, path, cells) : 0;
     enum { HIST = 64 };
     static float lat_hist[HIST], yaw_hist[HIST], along_hist[HIST], trail[HIST];
-    static int16_t cell_hist[HIST];
+    static int16_t cell_hist[HIST];                 // cell * 2 + 1 past the half of its curve, -1 off the path
     steer_t st;
     steer_reset(&st);
     uint8_t blind = 0;
@@ -348,27 +351,31 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
             const int cx = (int)lround(x / CELL_MM), cy = (int)lround(y / CELL_MM);
             int cell = -1;
             for(uint8_t i = 0; i < n_cells; i++) if(cells[i].x == cx && cells[i].y == cy) cell = i;
-            const int8_t h = cell < 0 ? -1 : cells[cell].heading;
+            // The corridor it is in: the cell's entry one, or past half its curve the exit one.
+            const int curving = cell >= 0 && cells[cell].heading[0] != cells[cell].heading[1];
+            const int out = curving && fabs(remainder(yaw - 90.0 * cells[cell].heading[1], 360.0)) < 45.0;
+            const int h = cell < 0 ? -1 : cells[cell].heading[out];
             const double ox = x - cx * CELL_MM, oy = y - cy * CELL_MM;
             const double lat = h == 0 ? -ox : h == 1 ? oy : h == 2 ? ox : -oy;
             const double along = h == 0 ? oy : h == 1 ? ox : h == 2 ? -oy : -ox;
             const uint32_t now = t % HIST, then = (t + HIST - (uint32_t)p->ir_delay_ms) % HIST;
             lat_hist[now] = (float)lat;
-            yaw_hist[now] = (float)(yaw - 90.0 * (h < 0 ? 0 : h));
+            yaw_hist[now] = (float)remainder(yaw - 90.0 * (h < 0 ? 0 : h), 360.0);
             along_hist[now] = (float)along;
-            cell_hist[now] = (int16_t)(h < 0 ? -1 : cell);
+            cell_hist[now] = (int16_t)(h < 0 ? -1 : 2 * cell + out);
             trail[now] = fwd.pos - c.fwd_error;
             if(t % (uint32_t)p->ir_period_ms == 1u){
                 const int at_cell = t > (uint32_t)p->ir_delay_ms ? cell_hist[then] : -1;
                 if(at_cell >= 0){
-                    // The beams reach the cells behind and ahead on this corridor: bits 0-2 = cells at_cell-1..+1.
-                    uint32_t wl = ~7u, wr = ~7u;
-                    for(int b = 0; b < 3; b++){
-                        const int j = at_cell - 1 + b;
-                        const uint8_t on = j >= 0 && j < n_cells && (b > 0 || cells[j].heading == cells[at_cell].heading);
-                        wl |= (uint32_t)(!on || cells[j].left) << b;
-                        wr |= (uint32_t)(!on || cells[j].right) << b;
-                    }
+                    // The beams reach the cells behind and ahead on this corridor: bits 0-2. Behind a curve's exit and
+                    // ahead of its entry the corridor ends: walls.
+                    const int j = at_cell / 2, past = at_cell & 1;
+                    const int curve_cell = cells[j].heading[0] != cells[j].heading[1];
+                    const int behind = !past && j > 0, ahead = (past || !curve_cell) && j + 1 < n_cells;
+                    const uint32_t wl = ~7u | (uint32_t)(!behind || cells[j - 1].left[1]) | (uint32_t)cells[j].left[past] << 1
+                                      | (uint32_t)(!ahead || cells[j + 1].left[0]) << 2;
+                    const uint32_t wr = ~7u | (uint32_t)(!behind || cells[j - 1].right[1]) | (uint32_t)cells[j].right[past] << 1
+                                      | (uint32_t)(!ahead || cells[j + 1].right[0]) << 2;
                     const float xs = along_hist[then] + CELL_MM;
                     held_r = quantize(side_beam(p, 1, xs, lat_hist[then], yaw_hist[then], wr, NULL), p->ir_step_mm);
                     held_l = quantize(side_beam(p, -1, xs, lat_hist[then], yaw_hist[then], wl, NULL), p->ir_step_mm);
