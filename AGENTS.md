@@ -241,7 +241,8 @@ Strategy code is pure C with no HAL, so the same files run on the PC tests.
   `software/calib_data/` (`/note` appends measurements).
 - `software/ratatron/calib/analyze.py` (`ratatron calib`): reports and suggested constants from those CSVs;
   `--chain` follows the encoder heading against the walls over a session;
-  `--delay` measures the IR delays (turns, wall approaches).
+  `--delay` measures the IR delays (turns, wall approaches);
+  `--turns` reads a search's log (`LOG 2`): what its turns missed by, `TURNTICKS`.
 - `software/ratatron/calib/rules.py` (`ratatron rules`): the races' position
   rules on the robot's own recordings, no simulator (`software/tests/test_rules.py`).
 - `ratatron dashboard`: live panel for `diag_test`.

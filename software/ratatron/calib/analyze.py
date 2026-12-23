@@ -1010,6 +1010,41 @@ def delays(paths):
     return "\n".join(out)
 
 
+TURN_LINE = re.compile(r"turn (?:right|left): \S+deg of (-?\d+) end=\S+ TURNTICKS=(\d+)")
+MOVE_LINE = re.compile(r"(explore|forward|route) \d+.*?: end=")
+YAW = re.compile(r" yaw=(-?[\d.]+)/(\d+)mm")
+
+
+def turns(paths):
+    """--turns: what the turns in place of a session's logs (LOG 2) missed by, as the side walls of the move after each
+    say (`yaw=`, at least 60 mm of wall), and the TURNTICKS that would centre them."""
+    missed, ticks = {"right": [], "left": []}, None
+    for path in paths:
+        quarters = 0
+        with open(path, errors="replace") as log:
+            for line in log:
+                turn, move, yaw = TURN_LINE.search(line), MOVE_LINE.search(line), YAW.search(line)
+                if turn:
+                    quarters += round(int(turn.group(1)) / 90)
+                    ticks = int(turn.group(2))
+                elif move:
+                    if quarters and yaw and move.group(1) != "route" and int(yaw.group(2)) >= 60:
+                        missed["right" if quarters > 0 else "left"].append(float(yaw.group(1)) / quarters)
+                    quarters = 0
+    every = missed["right"] + missed["left"]
+    if len(every) < 2:
+        return "no turns with side walls after them (LOG 2, a search)"
+    out = ["What each turn in place missed by, per 90 deg (> 0: too far)"]
+    for side, seen in missed.items():
+        if seen:
+            out.append("  %-5s n %3d  mean %+.1f  sd %.1f deg" % (side, len(seen), mean(seen), stdev(seen)))
+    scale, error = mean(every), stdev(every) / math.sqrt(len(every))
+    out.append("  all   n %3d  mean %+.1f +- %.1f deg: %s" % (
+        len(every), scale, error, "TURNTICKS %d is right" % ticks if abs(scale) < max(2 * error, 0.5)
+        else "TURNTICKS %d -> %.0f" % (ticks, ticks * 90 / (90 + scale))))
+    return "\n".join(out)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="+", help="CSVs from software/calib_data/")
@@ -1019,8 +1054,12 @@ def main(argv=None):
                         help="with --chain: the session's WHEEL_DIFF, if the dumps lack it (0)")
     parser.add_argument("--delay", action="store_true",
                         help="every IR's delay: in-place turns (CAL TURN), wall approaches (CAL STRAIGHT)")
+    parser.add_argument("--turns", action="store_true",
+                        help="logs instead of CSVs: what the turns of a search missed by, and TURNTICKS")
     args = parser.parse_args(argv)
-    if args.delay:
+    if args.turns:
+        print(turns(sorted(args.files)))
+    elif args.delay:
         print(delays(sorted(args.files)))
     else:
         print(chain(sorted(args.files), args.wheel_diff) if args.chain else report(args.files))

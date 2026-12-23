@@ -391,6 +391,26 @@ class TestCalibAnalyze(unittest.TestCase):
                 f.write("# wheel_diff_ppm=-3000\n" + text)
         self.assertEqual(ca.chain(paths), trimmed)
 
+    def test_turns_of_a_search(self):
+        # Every 90 goes 1.8 deg too far either way and the robot points 0.5 deg to the right after any; one leg without
+        # walls and one route after a turn say nothing.
+        path = os.path.join(self.tmp.name, "search.log")
+        with open(path, "w") as f:
+            for i in range(12):
+                quarters = (1, -1, 2, -1)[i % 4]
+                f.write("%d.000\t<\tturn %s: %.2fdeg of %d end=OK TURNTICKS=403 t=300ms err=0.2mm/1.1deg\n"
+                        % (i, "right" if quarters > 0 else "left", 89.2 * quarters, 90 * quarters))
+                yaw, wall = 1.8 * quarters + 0.5, 165
+                if i == 5:
+                    yaw, wall = 30.0, 12
+                f.write("%d.500\t<\t%s: end=IR dist=180.00mm yaw=%.2f/%dmm t=600ms\n"
+                        % (i, "route 9 cells, 6 curves" if i == 8 else "explore 1", 20.0 if i == 8 else yaw, wall))
+        text = ca.turns([path])
+        self.assertAlmostEqual(number(r"right n +\d+  mean ([-+\d.]+)", text), 2.1, delta=0.2)
+        self.assertAlmostEqual(number(r"left  n +\d+  mean ([-+\d.]+)", text), 1.3, delta=0.1)
+        self.assertEqual(number(r"all   n +(\d+)", text), 10)
+        self.assertAlmostEqual(number(r"TURNTICKS 403 -> (\d+)", text), 395, delta=1)
+
     def test_ir_sweep_recovers_the_curve(self):
         start, rows = 40, []
         for i in range(200):

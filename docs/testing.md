@@ -27,9 +27,10 @@ look at the recording before going on.
    the start: `CAL TURN 1`, `CAL TURN 2`, `CAL STRAIGHT 2 300`, `CAL TURN 2`.
 3. **A search.** `ERASE`, `HOME`, `LOG 2`, `MODE 1`, `START`: `End: OK`, ~31
    actions, `late 0`, the map as drawn, cost 24. The `front aligned` lines go
-   both ways (64 of 65 went backwards before). Keep the log: the `yaw=` of each
-   leg is what the turn before missed by, never measured in a search. Expected:
-   1-2 deg either way, and the mean of right turns less left ones under 1.
+   both ways (64 of 65 went backwards before). Then `ratatron calib --turns` on
+   the session's log: what the turns miss by, never measured in a search.
+   Expected `TURNTICKS 403 is right` and sd 1.5-2 deg; over 2.5, a second search
+   with `TACCEL 2500` to see if gentler turns miss by less.
 4. **The rules, on and off.** Three races 2.4, the robot each time 15 mm behind
    the start cell's centre (40 mm from its back to the wall behind, 55 when
    centred), each with `HOME`, `MODE 2 4`, `CAL RUN`, `START`:
@@ -391,6 +392,9 @@ for the 9600-baud UART (the 2001 pops are ~8 ms). Fix: issue 15 (a).
   held in a cell open to the right, SR above 160. A reflective floor
   reads as walls too (a room floor gave FR ~70 and SL 40-60 in patches, a
   phantom wall the centring follows).
+- With time for a trial search there: `LOG 2` before it, then `ratatron calib
+  --turns` on its log. If it says another `TURNTICKS`, set it before the
+  search that counts (another floor; 2 % off, three times as many fail).
 - `CONT ON` (default). Mode 1, then race 2.4 (FAST 800 CURVE 300) and only
   with it clean 2.5 (FAST 900 CURVE 400); 2.6 (CURVE 480) is not safe
   (issue 12). Race 2.3 (no curves) if the curves fail.

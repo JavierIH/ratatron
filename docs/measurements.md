@@ -185,6 +185,16 @@ The numbers behind the constants that docs/design.md does not already give
   500 mm/s still tracked within 1 mm, 600 saturated for a moment.
   `SQUARE_MM_PER_DEG` 1.2: 1.07-1.16 mm per tick over 4 turns in the
   `TURNTICKS` calibration.
+- Turns in place on the recordings (12-24). Turns of 360 deg between two looks
+  at the same front wall miss by -0.1 to +0.4 deg per 90 with `TURNTICKS`
+  401-405 (09-24, 09-26, 10-08): the scale holds from day to day on this floor.
+  A single turn, by the side walls of the straights before and after it: 2-3 deg
+  rms (77 turns, ~1 of it the measure's). In simulation, searches that fail
+  (2104 each, 1.5 deg sd a turn): 0.6 % with the scale right, 2.0-2.5 % with it
+  2 % off, 4.7-5.8 % with it 4 % off; 3.4 % with 3 deg sd. Learning the scale on
+  the way, from the corridor after each turn, kept it at 1 % whatever the floor,
+  but gains nothing on the recorded turns (3.86 -> 3.78 deg rms): not put in.
+  `ratatron calib --turns LOG` says if a floor needs another `TURNTICKS`.
 - Planner costs over 600 random mazes on the path reference (`host_tests
   --costs`). `OPTIMIZE_MAX_STEPS`: one simulated 16x16 maze in 100 needed
   more than 300 (docs/testing.md for the 520 real ones).
