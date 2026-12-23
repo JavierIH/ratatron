@@ -253,6 +253,19 @@ uint8_t path_grow(path_run_t *r){
     return 1;
 }
 
+path_steer_t path_steer(const path_run_t *r, float at, float ir_at){
+    path_steer_t p;
+    // A curve's first and last STEER_CURVE_EDGE_MM are a straight to the side IR.
+    p.hold = !(r->s < r->curve_start + STEER_CURVE_EDGE_MM && ir_at >= r->last_curve_end - STEER_CURVE_EDGE_MM);
+    // No fade before a curve in the next cell (a chain): the few mm between the two are all the centring gets.
+    const uint8_t chained = r->curve_start < r->stop_at && r->curve_start - r->last_curve_end < 0.5f * r->cell_mm;
+    const float remaining = chained ? STEER_FADE_MM : fminf(r->curve_start, r->stop_at) - at;
+    p.gain = remaining < STEER_FADE_MM ? fmaxf(remaining, 0.0f) * (1.0f / STEER_FADE_MM) : 1.0f;
+    // After the last curve, a straight shorter than a cell cannot finish a correction: the stop would leave it turned.
+    p.align = r->curves > 0 && r->next >= r->path.cells && r->stop_at - r->last_curve_end < r->cell_mm;
+    return p;
+}
+
 uint8_t path_on_straight(const path_run_t *r, float s){
     return s >= r->last_curve_end && s < r->curve_start;
 }

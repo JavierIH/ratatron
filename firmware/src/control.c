@@ -182,6 +182,10 @@ void steer_reset(steer_t *s){
     steer_restart(s);
 }
 
+void steer_keep(steer_t *s, float max_deg){
+    s->heading = clampf(s->heading, -max_deg, max_deg);
+}
+
 void steer_restart(steer_t *s){
     s->error = s->sum = 0.0f;
     for(uint8_t i = 0; i < STEER_AVERAGE_MAX; i++) s->hist[i] = 0.0f;

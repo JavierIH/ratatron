@@ -6,7 +6,6 @@
 #include "robot_config.h"
 
 #define DEAD_MAX 32
-#define FADE_MM 40.0f               // as STEER_FADE_MM in motion.c
 #define SIDE_IR_DELAY_MS 8          // side IR delay: 4-8 ms on in-place turns (docs/faults/centring.md)
 #define POST_MM 12.0f               // posts at every cell corner, flush with the walls
 #define SPOT_MM 8.0f                // half the side beams' spot along a wall: an edge lasts ~10-20 mm (10-08)
@@ -209,7 +208,7 @@ static sim_result_t run(const plant_t *p, float mm, float speed, float accel, fl
             }
             const float sr = held_r, sl = held_l;
             const float remaining = fwd.target - (fwd.pos - c.fwd_error);
-            const float gain = remaining < FADE_MM ? fmaxf(remaining, 0.0f) / FADE_MM : 1.0f;  // as motion.c
+            const float gain = remaining < STEER_FADE_MM ? fmaxf(remaining, 0.0f) / STEER_FADE_MM : 1.0f;  // as path_steer()
             heading = steer_step(&s, &sk, sl, sr, dt, fwd.delta, gain);
         }
         control_step(&c, &k, &fwd, &rot, heading, dl, dr, dt);
@@ -378,7 +377,9 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
             }
             const float at = trail[now];
             const float fwd_at_ir = t > IR_DELAY_MS ? trail[(t + HIST - IR_DELAY_MS) % HIST] : 0.0f;
-            if(!(pr.s < pr.curve_start && fwd_at_ir >= pr.last_curve_end)){
+            const path_steer_t how = path_steer(&pr, at, fwd_at_ir);
+            if(how.hold){
+                if(!blind) steer_keep(&st, STEER_CURVE_KEEP_DEG);
                 blind = 1;
                 heading = st.heading;
             }
@@ -387,9 +388,9 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
                     steer_restart(&st);
                     blind = 0;
                 }
-                const float remaining = fminf(pr.curve_start, pr.stop_at) - at;
-                const float gain = remaining < FADE_MM ? fmaxf(remaining, 0.0f) / FADE_MM : 1.0f;
-                heading = steer_step(&st, sk, held_l, held_r, dt, fwd.delta, gain);
+                steer_config_t now_k = *sk;
+                if(how.align) now_k.kp = 0.0f;
+                heading = steer_step(&st, &now_k, held_l, held_r, dt, fwd.delta, how.gain);
             }
         }
         control_step(&c, &k, &fwd, &rot, heading, dl, dr, dt);

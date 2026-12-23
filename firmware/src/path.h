@@ -70,6 +70,14 @@ void path_step(path_run_t *r, profile_t *fwd, profile_t *rot, float dt);
 // A path decided on the way grows one cell (turn[cells - 1] written by the caller); 0 once arrived, moved, full or curving.
 uint8_t path_grow(path_run_t *r);
 
+// The centring at this point of the path (`at`: where the robot is; `ir_at`: where the side IR's readings are from).
+typedef struct {
+    uint8_t hold;       // in a curve, or the IR not yet in the new corridor: keep the heading offset, no readings
+    uint8_t align;      // only turn parallel to the walls (no P term)
+    float gain;         // 0..1: it fades out before a curve and the end
+} path_steer_t;
+path_steer_t path_steer(const path_run_t *r, float at, float ir_at);
+
 // Supervision queries (main context). 1 if `s` lies on the current straight.
 uint8_t path_on_straight(const path_run_t *r, float s);
 // Centre of the cell the current straight leads into (the next curve's, or the last).

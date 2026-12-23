@@ -110,6 +110,8 @@ typedef struct {
 void steer_reset(steer_t *s);
 // A new corridor (after a curve): forget the readings, keep the heading offset.
 void steer_restart(steer_t *s);
+// Into a curve: keep at most `max_deg` of the heading offset.
+void steer_keep(steer_t *s, float max_deg);
 // One period of the wall follower: side readings (mm), dt (s), ds (mm travelled), gain (fades to 0 at a move's end).
 float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, float dt, float ds, float gain);
 
