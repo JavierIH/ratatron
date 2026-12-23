@@ -2011,8 +2011,58 @@ static void test_path_steer(void){
     CHECK(s.heading == 1.0f);
 }
 
-// A staircase of ten curves, crooked and off-centre at the start, slipping more than the path allows for: the
-// centring in the few mm between the curves keeps the error from adding up.
+// A lateral error is an along-track one past a curve: what follows comes that much later or sooner (path_carry()).
+static void test_path_carry(void){
+    static const int8_t apart[7] = {0, 1, 0, 0, -1, 0, 0}, chain[7] = {0, 1, -1, 1, 0, 0, 0};
+    const run_path_t path = {apart, 7}, stairs = {chain, 7};
+    const curve_t c = default_curve();
+    path_run_t r, as_is;
+    profile_t f, o;
+    CHECK(path_start(&as_is, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    const float planned = as_is.length;
+    while(as_is.curves < 1) path_step(&as_is, &f, &o, CONTROL_DT_S);
+    CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    // Left of the line before a curve to the right: behind after it. Left again before one to the left: ahead.
+    const float left[2] = {10.0f, 6.0f}, later[2] = {10.0f, 10.0f - 6.0f};
+    for(int i = 0; i < 2; i++){
+        while(r.s < r.curve_start + 20.0f) path_step(&r, &f, &o, CONTROL_DT_S);
+        path_carry(&r, left[i]);
+        while(r.curves <= i) path_step(&r, &f, &o, CONTROL_DT_S);
+        CHECK(fabsf(r.length - (planned + later[i])) < 0.01f && fabsf(r.stop_at - r.length) < 0.001f);
+        if(i == 0) CHECK(fabsf(r.curve_start - (as_is.curve_start + later[0])) < 0.01f);
+        if(i == 0) CHECK(fabsf(path_straight_end(&r) - (path_straight_end(&as_is) + later[0])) < 0.01f);
+    }
+    while(!r.done) path_step(&r, &f, &o, CONTROL_DT_S);
+    CHECK(fabsf(r.s - (planned + later[1])) < 0.01f);
+    // In a chain the next curve cannot start before this one ends: only as much sooner as there is.
+    CHECK(path_start(&r, &stairs, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    while(r.s < r.curve_start + 20.0f) path_step(&r, &f, &o, CONTROL_DT_S);
+    path_carry(&r, -100.0f);
+    while(r.curves < 1) path_step(&r, &f, &o, CONTROL_DT_S);
+    CHECK(r.curve_start >= r.last_curve_end && r.curve_start < r.last_curve_end + 1.0f);
+    while(!r.done) path_step(&r, &f, &o, CONTROL_DT_S);
+    CHECK(r.curves == 3 && fabsf(r.s - r.length) < 0.01f);
+}
+
+// Starting 12 mm ahead of or behind where it believes, the first curve leaves the robot 12 mm off the next corridor's
+// line: in a chain, the carry stops that from coming back two curves later.
+static void test_along_track(void){
+    static const int8_t stairs[7] = {0, 1, -1, 1, -1, 0, 0};
+    const run_path_t chain = {stairs, 7};
+    const curve_t c = default_curve();
+    float carried = 0.0f;
+    for(uint32_t seed = 1; seed <= 8; seed++){
+        plant_t p = plant_nominal();
+        p.seed = seed;
+        p.ahead0 = seed & 1u ? -12.0f : 12.0f;
+        const path_result_t r = sim_path_walls(&p, &chain, &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL, PARAM_KP, PARAM_KD);
+        carried += fabsf(r.x_exit - 2.0f * CELL_MM) / 8.0f;
+    }
+    CHECK(carried < 4.5f);      // 6.5 without the carry
+}
+
+// A staircase of ten curves, crooked and off-centre at the start, slipping more than the path allows for: what the
+// walls say in the few mm between the curves, carried past them (path_carry()), keeps the error from adding up.
 static void test_chain_centring(void){
     static const int8_t stairs[14] = {0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 0, 0};
     const run_path_t path = {stairs, 14};
@@ -2053,7 +2103,7 @@ static void test_path_centring(void){
             off += r.cross_err_max / 4.0f;
             worst = fmaxf(worst, r.cross_err_max);
         }
-        CHECK(off < 4.0f);
+        CHECK(off < 5.0f);      // carrying a lateral error past a curve carries its noise too: ~1 mm
         CHECK(worst < 10.0f);
         plant_t p = plant_nominal();
         p.y0 = 10.0f;
@@ -2428,6 +2478,8 @@ int main(int argc, char **argv){
     test_curve_chain();
     test_path_brake();
     test_path_steer();
+    test_path_carry();
+    test_along_track();
     test_chain_centring();
     test_path_centring();
 

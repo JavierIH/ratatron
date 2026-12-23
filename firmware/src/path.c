@@ -153,6 +153,7 @@ uint8_t path_start(path_run_t *r, const run_path_t *path, const curve_t *curve, 
     r->first = 0;
     r->first_edge = 0.5f * cell_mm;
     r->last_curve_end = 0.0f;
+    r->carry = 0.0f;
     r->curves = 0;
     r->hold = 0;
     r->done = 0;
@@ -203,6 +204,8 @@ void path_step(path_run_t *r, profile_t *fwd, profile_t *rot, float dt_real){
             r->first = (uint8_t)(r->next + 1u);
             r->curves++;
             find_next(r);
+            path_shift(r, r->carry);
+            r->carry = 0.0f;
         }
         r->heading = r->base;
         if(r->s > r->curve_start){
@@ -252,6 +255,18 @@ uint8_t path_grow(path_run_t *r){
     p->cells++;
     if(!curve_ahead) find_next(r);
     return 1;
+}
+
+void path_shift(path_run_t *r, float mm){
+    mm = fmaxf(mm, fmaxf(r->s, r->last_curve_end) - r->curve_start);
+    r->first_edge += mm;
+    r->curve_start += mm;
+    r->length += mm;
+    r->stop_at += mm;
+}
+
+void path_carry(path_run_t *r, float left){
+    r->carry = (float)r->dir * left;
 }
 
 path_steer_t path_steer(const path_run_t *r, float at, float ir_at){

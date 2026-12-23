@@ -311,7 +311,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
     if(!path_start(&pr, path, curve, CELL_MM, v_straight, v_curve, accel, brake)) return r;
     float xl = 0.0f, xr = 0.0f;
     int32_t cl = 0, cr = 0;
-    double x = -(double)p->y0, y = 0.0, yaw = p->yaw0;  // true pose: mm, deg (> 0 right of the start heading)
+    double x = -(double)p->y0, y = p->ahead0, yaw = p->yaw0;    // true pose: mm, deg (> 0 right of the start heading)
     // Walls along the straights and the centring, as motion.c runs it (sk != NULL).
     static path_cell_t cells[PATH_MAX_CELLS + 1];
     const uint8_t n_cells = sk ? path_cells(p, path, cells) : 0;
@@ -323,25 +323,30 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
     uint8_t blind = 0;
     float held_l = FAR_MM, held_r = FAR_MM;
     rng = p->seed;
-    double rx = 0.0, ry = 0.0, ref_yaw = 0.0;       // the reference's point and real heading
-    // The reference's path, one point per step (<= 1 mm apart), with its distance.
+    // The path as planned, one point per step (<= 1 mm apart), with its distance: the reference's own moves (path_carry()).
     enum { STEPS = 30000 };
     static double path_x[STEPS], path_y[STEPS];
     static float path_s[STEPS];
     uint32_t points = 0;
-    double travelled = 0.0;
-    uint32_t done_at = 0;
-    for(uint32_t t = 1; t < STEPS; t++){
-        const float ref_before = rot.pos, ref_angle = pr.curve.angle;   // each curve asks for its own encoder angle
-        pr.lag = c.fwd_error;
-        path_step(&pr, &fwd, &rot, dt);
+    double rx = 0.0, ry = 0.0, ref_yaw = 0.0;       // its point and real heading
+    for(path_run_t plan = pr; !plan.done && points < STEPS;){
+        const float ref_before = rot.pos, ref_angle = plan.curve.angle;     // each curve asks for its own encoder angle
+        path_step(&plan, &fwd, &rot, dt);
         const double ref_turn = (rot.pos - ref_before) * 90.0 / ref_angle, ref_mid = (ref_yaw + 0.5 * ref_turn) * rad;
         ref_yaw += ref_turn;
         rx += fwd.delta * sin(ref_mid);
         ry += fwd.delta * cos(ref_mid);
         path_x[points] = rx;
         path_y[points] = ry;
-        path_s[points++] = pr.s;
+        path_s[points++] = plan.s;
+    }
+    profile_reset(&fwd);
+    profile_reset(&rot);
+    double travelled = 0.0;
+    uint32_t done_at = 0, from = 0;
+    for(uint32_t t = 1; t < STEPS; t++){
+        pr.lag = c.fwd_error;
+        path_step(&pr, &fwd, &rot, dt);
         const int32_t nl = (int32_t)floorf(xl * WHEEL_TICKS_PER_MM), nr = (int32_t)floorf(xr * WHEEL_TICKS_PER_MM);
         const int32_t dl = nl - cl, dr = nr - cr;
         cl = nl;
@@ -387,7 +392,10 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
             const float fwd_at_ir = t > IR_DELAY_MS ? trail[(t + HIST - IR_DELAY_MS) % HIST] : 0.0f;
             const path_steer_t how = path_steer(&pr, at, fwd_at_ir);
             if(how.hold){
-                if(!blind) steer_keep(&st, STEER_CURVE_KEEP_DEG);
+                if(!blind){
+                    path_carry(&pr, st.error);
+                    steer_keep(&st, STEER_CURVE_KEEP_DEG);
+                }
                 blind = 1;
                 heading = st.heading;
             }
@@ -420,10 +428,10 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
             r.x_exit = (float)x;
             r.y_exit = (float)y;
         }
-        // Distance to the reference's path near the robot (behind the reference is not off the path).
+        // Distance to the path near the robot (behind on it is not off it).
         double nearest = 1e9;
-        for(uint32_t i = points; i-- > 0 && path_s[i] > travelled - 40.0;){
-            if(path_s[i] > travelled + 40.0) continue;
+        while(from + 1u < points && path_s[from] < travelled - 60.0) from++;
+        for(uint32_t i = from; i < points && path_s[i] < travelled + 60.0; i++){
             nearest = fmin(nearest, hypot(x - path_x[i], y - path_y[i]));
         }
         if(nearest < 1e9 && nearest > r.cross_err_max) r.cross_err_max = (float)nearest;

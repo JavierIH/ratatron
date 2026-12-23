@@ -123,6 +123,7 @@ static float front_track = FRONT_TRACK_MM;      // mm
 static float front_ref = FRONT_TRACK_REF_MM;    // mm
 static float align_ref = FRONT_WALL_REF_MM;     // mm
 static float race_accel = RACE_ACCEL_MM_S2;     // mm/s^2
+static float carry = 1.0f;                      // share of the lateral error before a curve carried past it (path_carry())
 static float late_margin = SEARCH_LATE_MARGIN_MM;   // mm
 static float settle_mm = SETTLE_MM, settle_deg = SETTLE_DEG;
 static float curve_radius = CURVE_RADIUS_MM, curve_ramp = CURVE_RAMP_MM, curve_angle = CURVE_ANGLE_DEG;
@@ -187,7 +188,10 @@ void motion_tick_1ms(void){
         // Only paths steer (control_begin): in a curve hold the heading offset, then start afresh.
         const path_steer_t how = path_steer(&run, fwd_actual(), fwd_at_ir());
         if(how.hold){
-            if(!steer_blind) steer_keep(&steer, STEER_CURVE_KEEP_DEG);
+            if(!steer_blind){
+                path_carry(&run, carry * steer.error);      // the last one measured in this corridor (0: no walls)
+                steer_keep(&steer, STEER_CURVE_KEEP_DEG);
+            }
             steer_blind = 1;
             heading = steer.heading;
             leds_set_mask(0);
@@ -513,10 +517,8 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
         at = fwd_actual();
         const float v = run.v, ir_at = fwd_at_ir();
         if(v > vmax) vmax = v;
-        if(ex){
-            if(!short_stop) planned_end = run.length;     // it grows as the search decides
-            explore_step(ex, &g, v, ir_at, ir_seen >= FRONT_CONFIRM_MS);
-        }
+        if(!short_stop) planned_end = run.length;   // it moves with the curves (path_shift()) and the search's cells
+        if(ex) explore_step(ex, &g, v, ir_at, ir_seen >= FRONT_CONFIRM_MS);
 
         if(run.s >= run.curve_start || !path_on_straight(&run, ir_at)){
             ir_seen = ir_emergency = 0;     // turning, or the readings are from the curve
@@ -822,6 +824,7 @@ static const tunable_t TUNABLES[] = {
     {"FRONT_REF", &front_ref, 60.0f, 130.0f, 1},
     {"ALIGN_REF", &align_ref, 60.0f, 130.0f, 1},            // 94: the alignment before 12-23
     {"RACE_ACCEL", &race_accel, 500.0f, 3000.0f, 0},
+    {"CARRY", &carry, 0.0f, 2.0f, 2},                       // 0: none, as before 12-23
     {"WHEEL_DIFF", &control_cfg.wheel_diff, -0.05f, 0.05f, 3},
     {"TICKS_MM", &control_cfg.ticks_per_mm, 8.5f, 9.6f, 3},
     {"LATE_MARGIN", &late_margin, 0.0f, 60.0f, 0},
@@ -848,9 +851,9 @@ void motion_curve_info(uint8_t line){
               format_fixed(e, sizeof(e), c.length, 1), (int)curve_speed_limit(&c));
     }
     else if(line == 2){
-        print("@D INFO curve_pre_slip=%s curve_pre_v0=%d steer_jump_mm=%d steer_hold_mm=%d\n",
+        print("@D INFO curve_pre_slip=%s curve_pre_v0=%d steer_jump_mm=%d steer_hold_mm=%d carry=%s\n",
               format_fixed(a, sizeof(a), curve_pre_slip, 1), (int)curve_pre_v0, (int)steer_cfg.jump_mm,
-              (int)steer_cfg.hold_mm);
+              (int)steer_cfg.hold_mm, format_fixed(b, sizeof(b), carry, 2));
     }
     else{
         // WHEEL_DIFF in millionths: format_fixed() stops at 3 decimals.

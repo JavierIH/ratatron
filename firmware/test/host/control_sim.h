@@ -19,6 +19,7 @@ typedef struct {
     float ir_step_mm;           // ...in steps of about this much
     float y0;                   // start: mm left of the centre line
     float yaw0;                 // start: deg to the right of the corridor
+    float ahead0;               // start: mm ahead of the cell's centre (paths)
     float wall_error_mm;        // each wall of each cell off by up to this much (a real maze: ~3, up to 7)
     float curve_slip;           // deg a 90 deg curve at CURVE_SLIP_VREF_MM_S turns less than the encoders say (~v^2)
     float side_lever_mm;        // side readings' shift per radian of yaw (sensors at the nose, angled beams)
@@ -47,11 +48,11 @@ typedef struct {
 
 // A whole path without walls (no centring): how closely the wheels follow the curves; start cell centre at the origin.
 typedef struct {
-    float end_err;              // mm from where the robot stops to where the reference ends
-    float heading_err;          // deg, true heading at the end minus the reference's
+    float end_err;              // mm from where the robot stops to the end of the path as planned
+    float heading_err;          // deg, true heading at the end minus the path's
     float x_end, y_end;         // mm, where the robot stops (+y the start heading, +x to its right)
     float x_exit, y_exit;       // mm, where it was when the reference left the last curve
-    float cross_err_max;        // mm, largest distance from the robot to the reference's path (not to where the reference is)
+    float cross_err_max;        // mm, largest distance from the robot to the path as planned (not to where the reference is)
     float fwd_err_max, rot_err_max;
     int pwm_max;
     uint32_t ms;                // until it settled
@@ -66,7 +67,7 @@ sim_result_t sim_turn(const plant_t *p, float deg, float speed, float accel);
 // `accel` as the robot's ACCEL: a race brakes at it and speeds up at RACE_ACCEL_MM_S2 at most.
 path_result_t sim_path(const plant_t *p, const run_path_t *path, const curve_t *curve, float v_straight,
                        float v_curve, float accel);
-// The same between walls (both sides of every straight cell) with the centring as motion.c runs it.
+// The same between walls, the centring as motion.c runs it.
 path_result_t sim_path_walls(const plant_t *p, const run_path_t *path, const curve_t *curve, float v_straight,
                              float v_curve, float accel, float kp, float kd);
 

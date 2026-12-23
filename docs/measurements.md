@@ -107,6 +107,13 @@ The numbers behind the constants that docs/design.md does not already give
   between 2000 and 3000 and goes once found. Time over 600 routes of random
   mazes (host): braking at 3000 -1.5 % (2.4 17.34 -> 17.07 s, 2.5 13.98 ->
   13.76, 2.6 13.34 -> 13.14); a run-up at 2500 another -1.1 %, at 3000 -1.8 %.
+- The lateral error carried past a curve (`TUNE CARRY` 1, 0 = as before
+  12-23; from recordings, still to validate on the robot): after a curve's
+  90 deg what was left or right of the line is behind or ahead on it, and
+  the encoders do not know. In the real races with `CAL RUN` (09-26, 09-27,
+  11-17) the lateral the side walls gave before a curve against the
+  along-track error the front wall gave after it: slope 1.15, r 0.91 (181
+  curves); taking it off leaves 6.5 mm rms of 15.7 (11-17 alone: 6.5 of 17.8).
 - Curves at 400 mm/s: 2.3 m/s^2 sideways (braking at 5 slipped, 3 was near
   the grip limit), 4400 deg/s^2 at the ramps (in-place turns use 5000),
   outer wheel at 560 mm/s. The robot follows the reference a few ms late,
