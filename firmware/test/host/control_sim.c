@@ -323,7 +323,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
     uint8_t blind = 0;
     float held_l = FAR_MM, held_r = FAR_MM;
     rng = p->seed;
-    double rx = 0.0, ry = 0.0;                      // the reference's point
+    double rx = 0.0, ry = 0.0, ref_yaw = 0.0;       // the reference's point and real heading
     // The reference's path, one point per step (<= 1 mm apart), with its distance.
     enum { STEPS = 30000 };
     static double path_x[STEPS], path_y[STEPS];
@@ -332,10 +332,11 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
     double travelled = 0.0;
     uint32_t done_at = 0;
     for(uint32_t t = 1; t < STEPS; t++){
-        const float ref_before = rot.pos;
+        const float ref_before = rot.pos, ref_angle = pr.curve.angle;   // each curve asks for its own encoder angle
         pr.lag = c.fwd_error;
         path_step(&pr, &fwd, &rot, dt);
-        const double ref_mid = 0.5 * (ref_before + rot.pos) * 90.0 / pr.curve.angle * rad;
+        const double ref_turn = (rot.pos - ref_before) * 90.0 / ref_angle, ref_mid = (ref_yaw + 0.5 * ref_turn) * rad;
+        ref_yaw += ref_turn;
         rx += fwd.delta * sin(ref_mid);
         ry += fwd.delta * cos(ref_mid);
         path_x[points] = rx;
@@ -443,7 +444,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
     r.end_err = (float)hypot(x - rx, y - ry);
     r.x_end = (float)x;
     r.y_end = (float)y;
-    r.heading_err = (float)(yaw - pr.heading * 90.0 / pr.curve.angle);
+    r.heading_err = (float)(yaw - ref_yaw);
     return r;
 }
 
