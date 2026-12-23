@@ -178,12 +178,28 @@ void control_step(control_t *c, const control_config_t *k, const profile_t *fwd,
 // ---- Wall centring ---------------------------------------------------------------------
 
 void steer_reset(steer_t *s){
-    s->heading = 0.0f;
+    s->heading = s->parallel = s->kept = 0.0f;
+    s->spread = 0.0f;
     steer_restart(s);
 }
 
-void steer_keep(steer_t *s, float max_deg){
-    s->heading = clampf(s->heading, -max_deg, max_deg);
+void steer_keep(steer_t *s, const steer_config_t *k){
+    s->spread += k->drift_deg * k->drift_deg;
+    if(s->run > 0.0f){
+        // Mean offset plus the way the robot still moved sideways, as sure as the corridor is long (a Kalman filter).
+        const float per_mm = 1.0f / s->run, noise = k->noise_mm * 57.29578f * per_mm;
+        const float seen = (s->turned + 57.29578f * (s->error - s->first)) * per_mm;
+        const float gain = s->spread / (s->spread + noise * noise);
+        s->parallel += gain * (seen - s->parallel);
+        s->spread *= 1.0f - gain;
+    }
+    s->kept = s->parallel + clampf(s->heading - s->parallel, -k->keep_deg, k->keep_deg);
+}
+
+float steer_hold(steer_t *s, const steer_config_t *k, float dt){
+    const float step = k->kp * k->error_max_mm * dt;
+    s->heading += clampf(s->kept - s->heading, -step, step);
+    return s->heading;
 }
 
 void steer_restart(steer_t *s){
@@ -194,6 +210,7 @@ void steer_restart(steer_t *s){
     s->wall = STEER_WALL_NONE;
     s->valid = 0;
     s->fresh = 1;
+    s->gone = s->swept = s->run = s->turned = 0.0f;
 }
 
 // In range and steady over hold_mm: a wall's end first reads farther, then edges for ~7-16 mm (10-08 recordings);
@@ -218,6 +235,10 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
                         : left ? STEER_WALL_LEFT : STEER_WALL_NONE;
     if(walls != s->wall) s->valid = 0;          // another reference: no derivative across the change
     s->wall = walls;
+    if(s->gone > 0.0f){
+        s->gone += ds;
+        s->swept += s->heading * ds;
+    }
     if(walls == STEER_WALL_NONE) return s->heading;
     const float error_r = sr_mm - k->center_r_mm, error_l = k->center_l_mm - sl_mm;
     const float raw = clampf(walls == STEER_WALL_BOTH ? 0.5f * (error_r + error_l) : right ? error_r : error_l,
@@ -238,5 +259,11 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
     const float error = s->sum / (float)n;
     s->heading += gain * (k->kp * error * dt + k->kd * (error - s->error));    // > 0: to the right
     s->error = error;
+    if(s->gone <= 0.0f){
+        s->first = error;
+        s->gone = 1.0e-3f;
+    }
+    s->run = s->gone;
+    s->turned = s->swept;
     return s->heading;
 }

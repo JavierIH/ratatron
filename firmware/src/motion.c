@@ -114,6 +114,9 @@ static steer_config_t steer_cfg = {
     .jump_mm = STEER_JUMP_MM,
     .hold_mm = STEER_HOLD_MM,
     .average_steps = STEER_AVERAGE_MS,      // ms: one step each
+    .keep_deg = STEER_CURVE_KEEP_DEG,
+    .drift_deg = STEER_DRIFT_DEG,
+    .noise_mm = STEER_NOISE_MM,
     // kp, kd: the parameters, set per move
 };
 
@@ -191,10 +194,10 @@ void motion_tick_1ms(void){
         if(how.hold){
             if(!steer_blind){
                 path_carry(&run, carry * steer.error);      // the last one measured in this corridor (0: no walls)
-                steer_keep(&steer, STEER_CURVE_KEEP_DEG);
+                steer_keep(&steer, &steer_cfg);
             }
             steer_blind = 1;
-            heading = steer.heading;
+            heading = steer_hold(&steer, &steer_cfg, CONTROL_DT_S);
             leds_set_mask(0);
         }
         else{
@@ -830,6 +833,7 @@ static const tunable_t TUNABLES[] = {
     {"CENTER_R", &steer_cfg.center_r_mm, 40.0f, 130.0f, 1},
     {"STEER_JUMP", &steer_cfg.jump_mm, 2.0f, 100.0f, 0},
     {"STEER_HOLD", &steer_cfg.hold_mm, 0.0f, 60.0f, 0},     // 0: no hold, the centring before 10-22
+    {"STEER_DRIFT", &steer_cfg.drift_deg, 0.0f, 5.0f, 1},   // 0: a curve keeps the offset about 0, as before 12-23
     {"IR_DELAY", &ir_delay, 0.0f, IR_DELAY_MAX, 0},
     {"FRONT_TRACK", &front_track, 100.0f, 250.0f, 0},
     {"FRONT_REF", &front_ref, 60.0f, 130.0f, 1},

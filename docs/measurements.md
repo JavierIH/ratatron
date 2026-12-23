@@ -125,6 +125,15 @@ The numbers behind the constants that docs/design.md does not already give
   curves), 9.7 mm rms left of 14.6 (11-17: 8.5 of 12.8). `CURVE_FRONT_EDGE_MM`
   15: in a chain the wall is only within reach from the end of the curve
   before; read from 15 mm before it (3 deg off the axis) 9.0 are left of 13.0.
+- Heading drift (`STEER_DRIFT_DEG` 1.0 a curve, `STEER_NOISE_MM` 2.0;
+  `TUNE STEER_DRIFT` 0 = as before 12-23; from recordings, still to validate
+  on the robot): the encoder heading that runs parallel to the walls was
+  -0.7 deg (sd 1.7) on the first straight of 55 real races and -2.4 (sd 3.1,
+  from -9.8 to +6.0) on the last, 4-6 curves later: ~1 deg a curve once the
+  first one's spread is off. The curves clamped the centring's offset to
+  +-2 deg about 0, so they threw away the rest and the robot left each one
+  that much crooked: 1.4-1.8 mm off per degree after the next (r -0.5 to
+  -0.8, 221 curves), the 5-15 mm to the right of the 11-17 chains.
 - Curves at 400 mm/s: 2.3 m/s^2 sideways (braking at 5 slipped, 3 was near
   the grip limit), 4400 deg/s^2 at the ramps (in-place turns use 5000),
   outer wheel at 560 mm/s. The robot follows the reference a few ms late,

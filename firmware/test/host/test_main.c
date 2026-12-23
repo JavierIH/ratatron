@@ -2000,15 +2000,50 @@ static void test_path_steer(void){
     CHECK(path_steer(&r, r.s, r.s).align);                      // half a cell left: only parallel to the walls
     CHECK(path_steer(&r, r.s, r.s - 20.0f).hold);               // the IR still in the curve
     CHECK(path_steer(&r, r.stop_at, r.s).gain == 0.0f);
-    // A curve keeps only what can be drift.
+}
+
+// The heading offset that runs parallel to the walls (the encoders' heading drifts from curve to curve): learned on a
+// straight, kept by the curves; a correction under way is dropped into the curve, at the centring's own pace.
+static void test_steer_drift(void){
+    steer_config_t k = {
+        .kp = PARAM_KP, .kd = PARAM_KD, .track_mm = SIDE_WALL_TRACK_MM, .center_l_mm = 84.0f, .center_r_mm = 84.0f,
+        .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM, .average_steps = 1,
+        .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG, .noise_mm = STEER_NOISE_MM,
+    };
+    const float dt = 0.001f, ds = 0.5f, per_deg = 3.14159265f / 180.0f;
     steer_t s;
-    steer_reset(&s);
-    s.heading = -7.0f;
-    steer_keep(&s, STEER_CURVE_KEEP_DEG);
-    CHECK(s.heading == -STEER_CURVE_KEEP_DEG);
-    s.heading = 1.0f;
-    steer_keep(&s, STEER_CURVE_KEEP_DEG);
-    CHECK(s.heading == 1.0f);
+    for(int learning = 0; learning < 2; learning++){
+        k.drift_deg = learning ? STEER_DRIFT_DEG : 0.0f;
+        steer_reset(&s);
+        // A robot 8 mm left of the centre whose encoders say 5 deg less than it is turned to the left.
+        float y = 8.0f;
+        for(int i = 0; i < 1000; i++){
+            y -= ds * (s.heading - 5.0f) * per_deg;
+            steer_step(&s, &k, 84.0f - y, 84.0f + y, dt, ds, 1.0f);
+        }
+        steer_keep(&s, &k);
+        CHECK(fabsf(s.parallel - (learning ? 5.0f : 0.0f)) < 0.7f);
+        CHECK(fabsf(s.kept - s.parallel) < STEER_CURVE_KEEP_DEG + 0.001f);
+    }
+    // A corridor a few mm long says little of it, one without walls nothing: the next curve keeps the same.
+    const float learned = s.parallel;
+    steer_restart(&s);
+    for(int i = 0; i < 20; i++) steer_step(&s, &k, 84.0f + 0.1f * (float)i, 84.0f - 0.1f * (float)i, dt, ds, 1.0f);
+    steer_keep(&s, &k);
+    CHECK(fabsf(s.parallel - learned) < 0.5f);
+    const float then = s.parallel;
+    steer_restart(&s);
+    for(int i = 0; i < 400; i++) steer_step(&s, &k, 250.0f, 250.0f, dt, ds, 1.0f);
+    steer_keep(&s, &k);
+    CHECK(s.parallel == then);
+    // The correction under way goes away as fast as the centring turns, not in one step (a slip, to the rotation loop).
+    s.heading = s.parallel - 15.0f;
+    steer_keep(&s, &k);
+    const float from = s.heading, step = k.kp * k.error_max_mm * dt;
+    CHECK(fabsf(s.kept - (s.parallel - STEER_CURVE_KEEP_DEG)) < 0.001f);
+    CHECK(fabsf(steer_hold(&s, &k, dt) - (from + step)) < 0.001f);
+    for(int i = 0; i < 200; i++) steer_hold(&s, &k, dt);
+    CHECK(s.heading == s.kept);
 }
 
 // A lateral error is an along-track one past a curve: what follows comes that much later or sooner (path_carry()).
@@ -2105,7 +2140,7 @@ static void test_along_track(void){
 }
 
 // A staircase of ten curves, crooked and off-centre at the start, slipping more than the path allows for: what the
-// walls say in the few mm between the curves, carried past them (path_carry()), keeps the error from adding up.
+// walls say in the few mm between the curves, carried past them (path_carry(), steer_keep()), keeps the error from adding up.
 static void test_chain_centring(void){
     static const int8_t stairs[14] = {0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 0, 0};
     const run_path_t path = {stairs, 14};
@@ -2124,9 +2159,9 @@ static void test_chain_centring(void){
         walls = fmaxf(walls, w.cross_err_max);
         bare = fmaxf(bare, sim_path(&p, &path, &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL).cross_err_max);
     }
-    if(!(walls < 20.0f && walls < bare / 2.0f)) printf("  chain: off the path %.1f mm, %.1f without walls\n", (double)walls, (double)bare);
-    CHECK(walls < 20.0f);       // 40 to the inner post
-    CHECK(walls < bare / 2.0f);
+    if(!(walls < 14.0f && walls < bare / 4.0f)) printf("  chain: off the path %.1f mm, %.1f without walls\n", (double)walls, (double)bare);
+    CHECK(walls < 14.0f);       // 40 to the inner post
+    CHECK(walls < bare / 4.0f);
 }
 
 // Curves between walls, the centring as motion.c runs it (blind in each curve, a new corridor after): from a
@@ -2154,7 +2189,7 @@ static void test_path_centring(void){
         const path_result_t bare = sim_path(&p, &paths[i], &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL);
         const path_result_t walls = sim_path_walls(&p, &paths[i], &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL,
                                                    PARAM_KP, PARAM_KD);
-        CHECK(walls.end_err < 8.0f);
+        CHECK(walls.end_err < 5.0f);
         CHECK(walls.end_err < bare.end_err / 3.0f);
     }
 }
@@ -2521,6 +2556,7 @@ int main(int argc, char **argv){
     test_curve_chain();
     test_path_brake();
     test_path_steer();
+    test_steer_drift();
     test_path_carry();
     test_path_front();
     test_along_track();

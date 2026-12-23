@@ -90,6 +90,9 @@ typedef struct {
     float jump_mm;          // a side reading this much farther than 2 ms before (a wall's end) stops counting...
     float hold_mm;          // ...until it reads steady over this many mm travelled; so does a wall that appears
     uint8_t average_steps;  // side readings averaged over this many steps (<= STEER_AVERAGE_MAX)
+    float keep_deg;         // a curve keeps at most this of a correction under way...
+    float drift_deg;        // ...about the heading parallel to the walls, which drifts this much a curve (0: always 0)...
+    float noise_mm;         // ...and is measured with the lateral error known within this much
 } steer_config_t;
 
 #define STEER_AVERAGE_MAX 16    // STEER_AVERAGE_MS; more is never asked
@@ -101,6 +104,11 @@ typedef struct {
     float hist[STEER_AVERAGE_MAX];
     float last[2][2];       // each side's (left, right) last two readings, mm
     float hold[2];          // mm each side must still read steady before it counts
+    float parallel, spread; // heading offset that runs parallel to the walls, and its uncertainty (deg^2)
+    float kept;             // heading offset a curve goes back to
+    float first;            // this corridor's first error, mm...
+    float gone, swept;      // ...mm since then, and the heading offset summed over them (deg mm)...
+    float run, turned;      // ...both at the last error
     uint8_t slot;
     uint8_t wall;           // steer_wall_t in use
     uint8_t valid;          // error holds a reading
@@ -110,8 +118,10 @@ typedef struct {
 void steer_reset(steer_t *s);
 // A new corridor (after a curve): forget the readings, keep the heading offset.
 void steer_restart(steer_t *s);
-// Into a curve: keep at most `max_deg` of the heading offset.
-void steer_keep(steer_t *s, float max_deg);
+// Into a curve: go on parallel to the walls, as the corridor just left says (the encoders' heading drifts from curve to curve).
+void steer_keep(steer_t *s, const steer_config_t *k);
+// One period inside the curve: back to the offset kept, no faster than the centring turns (at once, 15 deg read as a slip).
+float steer_hold(steer_t *s, const steer_config_t *k, float dt);
 // One period of the wall follower: side readings (mm), dt (s), ds (mm travelled), gain (fades to 0 at a move's end).
 float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, float dt, float ds, float gain);
 

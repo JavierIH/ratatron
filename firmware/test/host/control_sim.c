@@ -154,7 +154,8 @@ static sim_result_t run(const plant_t *p, float mm, float speed, float accel, fl
         .kp = kp, .kd = kd, .track_mm = SIDE_WALL_TRACK_MM, .center_l_mm = LANE_WIDTH_MM / 2.0f,
         .center_r_mm = LANE_WIDTH_MM / 2.0f,
         .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM,
-        .average_steps = STEER_AVERAGE_MS,
+        .average_steps = STEER_AVERAGE_MS, .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG,
+        .noise_mm = STEER_NOISE_MM,
     };
     profile_t fwd, rot;
     control_t c;
@@ -417,10 +418,10 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
             if(how.hold){
                 if(!blind){
                     path_carry(&pr, st.error);
-                    steer_keep(&st, STEER_CURVE_KEEP_DEG);
+                    steer_keep(&st, sk);
                 }
                 blind = 1;
-                heading = st.heading;
+                heading = steer_hold(&st, sk, dt);
             }
             else{
                 if(blind){
@@ -491,6 +492,7 @@ path_result_t sim_path_walls(const plant_t *p, const run_path_t *path, const cur
         .kp = kp, .kd = kd, .track_mm = SIDE_WALL_TRACK_MM, .center_l_mm = LANE_WIDTH_MM / 2.0f,
         .center_r_mm = LANE_WIDTH_MM / 2.0f, .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM,
         .hold_mm = STEER_HOLD_MM, .average_steps = STEER_AVERAGE_MS,
+        .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG, .noise_mm = STEER_NOISE_MM,
     };
     return path_run(p, path, curve, v_straight, v_curve, fminf(accel, RACE_ACCEL_MM_S2), accel, &sk);
 }
