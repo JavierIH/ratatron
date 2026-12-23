@@ -219,11 +219,11 @@ static void test_evidence(void){
 }
 
 static void test_side_doubt(void){
-    const float close = FRONT_WALL_REF_MM - SIDE_CLOSE_DOUBT_MM;
+    const float close = SIDE_CLOSE_MM;
     wall_sense_t w;
     // Square to a front wall at the right distance: sides trusted.
     w = (wall_sense_t){SEEN_PRESENT, SEEN_PRESENT, SEEN_PRESENT, 0};
-    motion_doubt_sides(&w, 1, 1, 94, 94, 0, SIDE_YAW_DOUBT_MM, close);
+    motion_doubt_sides(&w, 1, 1, FRONT_WALL_REF_MM, FRONT_WALL_REF_MM, 0, SIDE_YAW_DOUBT_MM, close);
     CHECK(w.left == SEEN_PRESENT && w.right == SEEN_PRESENT);
     // Rotated left (FL farther): the right beam swings forward.
     w = (wall_sense_t){SEEN_PRESENT, SEEN_PRESENT, SEEN_PRESENT, 0};

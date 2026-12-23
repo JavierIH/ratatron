@@ -40,7 +40,7 @@
 #define SIDE_WALL_TRACK_MM      130     // a side wall is used as steering reference only below this
 #define SIDE_CENTER_L_MM        89.0f   // SL reading with the robot on the centre line (reads long)
 #define SIDE_CENTER_R_MM        76.0f   // SR reading with the robot on the centre line (reads short)
-#define FRONT_WALL_REF_MM       94      // front IR average when centered in a cell facing a wall
+#define FRONT_WALL_REF_MM       88      // front IR average aimed at at rest (centred reads 85-88; 94 left 8 mm off after a turn)
 #define FRONT_EMERGENCY_MM      60      // both front sensors this close before the final approach = unexpected obstacle
 #define FRONT_IR_MAX_DIFF_MM    30      // FL/FR disagreement beyond this: front not trusted for alignment
 #define WALL_SAMPLES            5       // wall sensing: samples per sensor...
@@ -57,7 +57,7 @@
 // Phantom side walls: stopped yawed or too far forward, a side beam hits the post or the front wall.
 #define FRONT_SQUARE_OFFSET_MM  -15     // FL - FR square to a wall at the cell centre (median of 44 stops)
 #define SIDE_YAW_DOUBT_MM       10      // |FL - FR - offset| beyond this (~8 deg): doubt the side it turns towards
-#define SIDE_CLOSE_DOUBT_MM     25      // front wall this much closer than FRONT_WALL_REF_MM: doubt both sides
+#define SIDE_CLOSE_MM           69      // front IR average below this (~17 mm past the centre): doubt both sides
 
 // ---- Speed control (control.c) ------------------------------------------------------
 #define CONTROL_DT_S            0.001f

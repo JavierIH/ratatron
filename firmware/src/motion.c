@@ -121,6 +121,7 @@ static steer_config_t steer_cfg = {
 static float ir_delay = IR_DELAY_MS;            // ms
 static float front_track = FRONT_TRACK_MM;      // mm
 static float front_ref = FRONT_TRACK_REF_MM;    // mm
+static float align_ref = FRONT_WALL_REF_MM;     // mm
 static float late_margin = SEARCH_LATE_MARGIN_MM;   // mm
 static float settle_mm = SETTLE_MM, settle_deg = SETTLE_DEG;
 static float curve_radius = CURVE_RADIUS_MM, curve_ramp = CURVE_RAMP_MM, curve_angle = CURVE_ANGLE_DEG;
@@ -718,7 +719,7 @@ void motion_align_front(void){
     fr = ir_mm(IR_FR);
     if(fl >= WALL_DETECT_MM || fr >= WALL_DETECT_MM) return;
     if(fabsf(fl - fr - (float)FRONT_SQUARE_OFFSET_MM) > FRONT_IR_MAX_DIFF_MM) return;
-    const float error_mm = 0.5f * (fl + fr) - (float)FRONT_WALL_REF_MM;
+    const float error_mm = 0.5f * (fl + fr) - align_ref;
     if(fabsf(error_mm) <= ALIGN_DEADBAND_MM || fabsf(error_mm) > ALIGN_MAX_MM) return;
     guard_t g;
     move_result_t r = drive(error_mm, ALIGN_SPEED, &g);     // farther than expected: forward
@@ -749,7 +750,7 @@ move_result_t motion_sense_walls(wall_sense_t *out){
     out->left = votes[IR_SL] >= WALL_VOTES ? SEEN_PRESENT : SEEN_ABSENT;
     out->right = votes[IR_SR] >= WALL_VOTES ? SEEN_PRESENT : SEEN_ABSENT;
     motion_doubt_sides(out, fl_seen, fr_seen, sum[IR_FL] / WALL_SAMPLES, sum[IR_FR] / WALL_SAMPLES,
-                       FRONT_SQUARE_OFFSET_MM, SIDE_YAW_DOUBT_MM, FRONT_WALL_REF_MM - SIDE_CLOSE_DOUBT_MM);
+                       FRONT_SQUARE_OFFSET_MM, SIDE_YAW_DOUBT_MM, SIDE_CLOSE_MM);
     // Just arrived from a straight: the sides read on the way in are better (SIDE_PASS_MM).
     out->moving = side_pass.valid;
     if(side_pass.valid){
@@ -818,6 +819,7 @@ static const tunable_t TUNABLES[] = {
     {"IR_DELAY", &ir_delay, 0.0f, IR_DELAY_MAX, 0},
     {"FRONT_TRACK", &front_track, 100.0f, 250.0f, 0},
     {"FRONT_REF", &front_ref, 60.0f, 130.0f, 1},
+    {"ALIGN_REF", &align_ref, 60.0f, 130.0f, 1},            // 94: the alignment before 12-23
     {"WHEEL_DIFF", &control_cfg.wheel_diff, -0.05f, 0.05f, 3},
     {"TICKS_MM", &control_cfg.ticks_per_mm, 8.5f, 9.6f, 3},
     {"LATE_MARGIN", &late_margin, 0.0f, 60.0f, 0},

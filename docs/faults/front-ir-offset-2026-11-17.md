@@ -1,9 +1,9 @@
 # The front IR read ~6 mm short of their reference (found 2026-11-17)
 
-The front pair reads ~6 mm less than `FRONT_WALL_REF_MM` (94) says a robot
+The front pair reads ~6 mm less than `FRONT_WALL_REF_MM` (94 then) says a robot
 centred in a cell reads. So every stop aimed by the front IR ends ~6 mm before
-the cell centre, farther from the wall. Not validated on the robot yet. The
-analysis below is from recordings only.
+the cell centre, farther from the wall. The reference is 88 since 2026-12-23
+(sections 5 and 6), from recordings only: still to validate on the robot.
 
 ## 1. How it showed up
 
@@ -74,14 +74,40 @@ SL/SR within 3 mm, FL/FR a steady -6 to -9 mm at 30-90 deg.
   four times (north, east, south, west), `CAL DUMP` after each. The front
   mean facing east and facing west is the centred reading.
 
-## 5. Fix, once confirmed
+## 5. More evidence from old recordings (2026-12-23)
 
-- `FRONT_WALL_REF_MM` 94 to ~88 and `FRONT_TRACK_REF_MM` 92 to ~86. Their
-  difference stays as measured. `SIDE_CLOSE_DOUBT_MM` and the doubt rules are
-  relative to the reference.
-- Then check on the robot that the stops, ~6 mm nearer the wall, do not bring
-  the side sensors' phantom walls back. The side beams leave the cell by the
-  post when the robot stands too far forward (AGENTS.md, hardware).
+No ruler needed: an in-place turn of 90 deg swaps sensors on the same wall.
+What the fronts read before the turn is, after it, what a side sensor reads,
+and the sides' centred readings (SL 89, SR 76) are confirmed on their own
+(rounds of quarter turns, 09-27). So the front reading that leaves the robot
+centred after the turn is measured in every `CAL TURN +-1` facing a wall:
+
+- 75 recordings, six sessions (09-25 to 11-17): median 85.1, quartiles
+  82.4-87.3, each session between 82.9 and 86.6; through SL 84.1, through
+  SR 85.7. Off-centre after the turn = 1.07 x (front reading - 85.1), from
+  72 to 104 mm.
+- From the reading the alignment aims at (90-96), the robot is 7.8 mm
+  off-centre after the turn (45 turns, median).
+- The alignment itself did it: since 10-08, 116 stops with `end=IR` read
+  82-96 (median 90); 65 were followed by an alignment, 64 of them
+  *backwards*, 5.4 mm (median, up to 12). The stops were near the centre and
+  the alignment took them away from it, ~0.1-0.3 s each.
+
+## 6. Fix (2026-12-23, to validate on the robot)
+
+- `FRONT_WALL_REF_MM` 94 to 88: the robot rests where its stops already end,
+  ~6 mm nearer the wall than after the old alignment, and the alignments
+  become rare. `FRONT_TRACK_REF_MM` stays at 92: its stops read ~90. The doubt of both sides keeps its reading, now
+  absolute (`SIDE_CLOSE_MM` 69, it was 94 - 25).
+- On the robot, without reflashing: `TUNE ALIGN_REF 94` is the old behaviour,
+  85 the measured centre. Check: `CAL STRAIGHT 1 300` onto a wall, `IR`,
+  `CAL TURN 1` (or -1), `IR`: the side now facing that wall should read SL 89
+  or SR 76. Then a search: few "front aligned" lines, no phantom side walls
+  (the side beams leave the cell by the post when the robot stands too far
+  forward; AGENTS.md, hardware).
+- If the stops still end short, `TUNE FRONT_REF 89` moves them ~3 mm on.
+- ratasim takes its sensor offsets from these constants: its readings move
+  with them, so it cannot judge this change.
 - FR's scale: refit both front cubics from a ruler-measured approach,
   readings every 10 mm from 40 to 170 mm. Only if the stops still scatter
   after the reference change.

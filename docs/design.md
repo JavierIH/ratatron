@@ -86,8 +86,10 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
 - After a move that ends facing a wall, `motion_align_front()` first squares
   the robot (rotates in place by (FL - FR - `FRONT_SQUARE_OFFSET_MM`) /
   `SQUARE_MM_PER_DEG` when beyond `SQUARE_TOL_MM`), which resets the heading
-  error moves leave behind, then corrects the distance if it is off by more
-  than `ALIGN_DEADBAND_MM`. Only up to `SQUARE_MAX_SKEW_MM` (15, ~12 deg;
+  error moves leave behind, then corrects the distance to `FRONT_WALL_REF_MM` if it is off by more
+  than `ALIGN_DEADBAND_MM`: what is left there is the sideways error after
+  the next turn (88 since 12-23; at 94 it drove the robot 5 mm away from the
+  centre, `docs/faults/front-ir-offset-2026-11-17.md`). Only up to `SQUARE_MAX_SKEW_MM` (15, ~12 deg;
   every squaring in the logs was under 15 mm): a robot arriving far
   off-centre reads the corner, and at 35 it turned 15 deg into the wall.
 - `TURNTICKS` (403) is the wheel track as the encoders see it in in-place

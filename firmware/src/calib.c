@@ -192,8 +192,8 @@ static void dump(void){
               format_fixed(cl, sizeof(cl), SIDE_CENTER_L_MM, 1), format_fixed(cr, sizeof(cr), SIDE_CENTER_R_MM, 1));
     }
     if(!wait_slot()) goto interrupted;
-    print("@D INFO front_square_offset_mm=%d side_yaw_doubt_mm=%u side_close_doubt_mm=%u wall_samples=%u wall_votes=%u\n",
-          FRONT_SQUARE_OFFSET_MM, SIDE_YAW_DOUBT_MM, SIDE_CLOSE_DOUBT_MM, WALL_SAMPLES, WALL_VOTES);
+    print("@D INFO front_square_offset_mm=%d side_yaw_doubt_mm=%u side_close_mm=%u wall_samples=%u wall_votes=%u\n",
+          FRONT_SQUARE_OFFSET_MM, SIDE_YAW_DOUBT_MM, SIDE_CLOSE_MM, WALL_SAMPLES, WALL_VOTES);
     static const char *const NAME[IR_COUNT] = {"fl", "fr", "sl", "sr"};
     for(uint8_t i = 0; i < IR_COUNT; i++){
         if(!wait_slot()) goto interrupted;

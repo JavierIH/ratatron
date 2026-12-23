@@ -21,11 +21,19 @@ The numbers behind the constants that docs/design.md does not already give
   mm left, too late to brake if it was not where planned; beyond 150 the
   readings err short (the wall looks closer), so it brakes a bit early and
   the target recedes as they improve. `FRONT_TRACK_REF_MM` 92: aiming at
-  94 (`FRONT_WALL_REF_MM`) itself ended 2-4 mm long (a front realignment
-  in 5 of a search's stops); at 92 the stops read 93-94. Both references are
-  readings, not positions: centred, the front pair reads ~88 (11-17, without
-  the placement: `docs/faults/front-ir-offset-2026-11-17.md`), so the stops
-  end ~4-6 mm before the centre; to confirm with a ruler before changing them.
+  94 itself ended 2-4 mm long (delay 50); with the delay at 22 the 116
+  stops since 10-08 read 82-96, median 90 (by session 92, 90, 88, 87, 91).
+- `FRONT_WALL_REF_MM` 88 since 12-23 (94 before; from recordings, still to
+  validate on the robot, `TUNE ALIGN_REF`): centred, the front pair reads
+  85-88. 85.1 from the 75 real `CAL TURN +-1` facing a wall (the same wall
+  read by the fronts before the turn and by a side sensor after it;
+  quartiles 82-87, the six sessions' medians 83-87), 88 from the `CHECK` of
+  10-08, 89 from 28 pairs of stops facing opposite ways. At 94 the
+  alignment after a stop drove the robot backwards 64 times of 65, 5.4 mm
+  (median), and the turn that follows left it off-centre: 1.07 mm per mm
+  of reading, 7.8 mm from the readings 90-96 (45 turns). The side doubt
+  stays at the same reading, 69 (`SIDE_CLOSE_MM`): ~17 mm past the centre,
+  where the side beams (~70 mm ahead) reach the post (84 mm).
 - Side centre readings, before the 09-27 rounds: 180 deg pairs gave SR
   87/65 and SL 76/101 (twice alike); centring on 84 kept the robot ~8 mm
   towards the left wall; hand-centred readings SR 76-80, SL 84-89.
