@@ -43,6 +43,9 @@
 #define FRONT_WALL_REF_MM       88      // front IR average aimed at at rest (centred reads 85-88; 94 left 8 mm off after a turn)
 #define FRONT_EMERGENCY_MM      60      // both front sensors this close before the final approach = unexpected obstacle
 #define FRONT_IR_MAX_DIFF_MM    30      // FL/FR disagreement beyond this: front not trusted for alignment
+#define FRONT_FAR_MM            150.0f  // past this the front pair reads short, the same in 131 recordings (-6 mm at 175, -12 at 195)...
+#define FRONT_FAR_GAIN          0.35f   // ...so this share of the excess is added...
+#define FRONT_FAR_MAX_MM        200.0f  // ...up to this reading (217 mm real); farther they saturate
 #define WALL_SAMPLES            5       // wall sensing: samples per sensor...
 #define WALL_VOTES              4       // ...that must agree to call a wall
 #define WALL_SAMPLE_MS          8       // spacing between samples
@@ -105,6 +108,8 @@
 #define CURVE_CHAIN_MIN         3       // curves in consecutive cells (a staircase): their sideways slips add up, nothing centres...
 #define CURVE_CHAIN_SPEED       400.0f  // ...so at most this, mm/s (simulator: 480 crashed a 12-curve staircase, 400 kept 25 mm)
 #define CURVE_PWM_SHARE         0.9f    // PWM share the outer wheel may ask in a curve: caps it at ~480 mm/s
+#define CURVE_FRONT_MAX_MM      40.0f   // a curve starts by the wall ahead of it, if that is this near where the path has it (0: never)...
+#define CURVE_FRONT_EDGE_MM     15.0f   // ...read from this far before the previous curve's end on (3 deg off the axis there)
 
 // ---- Other moves ------------------------------------------------------------------
 #define SQUARE_MM_PER_DEG       1.2f    // FL - FR change per degree of yaw

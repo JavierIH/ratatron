@@ -55,6 +55,7 @@ typedef struct {
     float curve_start;      // mm where it starts (a huge value if none)
     float last_curve_end;   // mm where the previous curve ended (0 if none yet)
     float carry;            // mm later that what follows the next curve comes (path_carry())
+    uint16_t front_n;       // readings of the wall ahead of the next curve so far (path_front())
     uint8_t curves;         // curves finished
     uint8_t hold;           // brake to a stop on the path and wait there (PAUSE)
     uint8_t done;
@@ -77,6 +78,10 @@ void path_shift(path_run_t *r, float mm);
 // The robot enters the next curve `left` mm left of the centre line: past its 90 deg that is no longer a lateral error
 // but how far behind (a curve to the right) or ahead (left) it is, so all that follows comes that much later or sooner.
 void path_carry(path_run_t *r, float left);
+// The front pair read `mm` (mean) at `ir_at`, `ref` at a cell's centre. If that is the wall ahead in the next curve's
+// cell, within `max_off` mm of where the path has it, the curve moves there: by the mean of the readings since the last.
+void path_front(path_run_t *r, float ir_at, float mm, float ref, float max_off);
+
 // The centring at this point of the path (`at`: where the robot is; `ir_at`: where the side IR's readings are from).
 typedef struct {
     uint8_t hold;       // in a curve, or the IR not yet in the new corridor: keep the heading offset, no readings

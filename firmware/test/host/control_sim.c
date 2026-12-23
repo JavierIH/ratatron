@@ -11,6 +11,8 @@
 #define SPOT_MM 8.0f                // half the side beams' spot along a wall: an edge lasts ~10-20 mm (10-08)
 #define EDGE_SHORT 0.3f             // share of the readings with the spot mostly off a face that come out short
 #define FAR_MM 250.0f               // a side beam with nothing in range
+#define FRONT_DELAY_MS 14           // front IR: this late, then held 16 ms (IR_DELAY_MS on average)
+#define FRONT_NOISE_MM 2.0f         // their mean at 170-220 mm, sd over the 131 recordings
 #define DEG 0.0174532925f
 
 typedef struct {
@@ -292,6 +294,22 @@ static uint8_t path_cells(const plant_t *p, const run_path_t *path, path_cell_t 
     return (uint8_t)(path->cells + 1);
 }
 
+// The front pair's mean reading `along` mm past the centre of cell at_cell / 2 (& 1: past the half of its curve): the wall
+// ahead where the path next curves, if it has one. Past 150 mm they read short, then saturate (131 recordings).
+static float front_pair(const plant_t *p, const path_cell_t *cells, uint8_t n_cells, int at_cell, float along){
+    int j = at_cell / 2;
+    float mm = (float)FRONT_WALL_REF_MM - along;
+    if(at_cell & 1 || cells[j].heading[0] == cells[j].heading[1]){
+        do{
+            j++;
+            mm += CELL_MM;
+        } while(j < n_cells && cells[j].heading[0] == cells[j].heading[1]);
+    }
+    if(j >= n_cells || j > 31 || !(p->walls_ahead >> j & 1u)) return 262.0f;
+    if(mm > 150.0f) mm = fminf(150.0f + (mm - 150.0f) / 1.35f, 262.0f);
+    return mm + gauss(FRONT_NOISE_MM);
+}
+
 static path_result_t path_run(const plant_t *p, const run_path_t *path, const curve_t *curve, float v_straight,
                               float v_curve, float accel, float brake, const steer_config_t *sk){
     const float dt = CONTROL_DT_S;
@@ -321,7 +339,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
     steer_t st;
     steer_reset(&st);
     uint8_t blind = 0;
-    float held_l = FAR_MM, held_r = FAR_MM;
+    float held_l = FAR_MM, held_r = FAR_MM, held_front = FAR_MM;
     rng = p->seed;
     // The path as planned, one point per step (<= 1 mm apart), with its distance: the reference's own moves (path_carry()).
     enum { STEPS = 30000 };
@@ -388,6 +406,11 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
                 }
                 else held_l = held_r = FAR_MM;
             }
+            if(p->walls_ahead && t % 16u == 9u){
+                const uint32_t back = (t + HIST - FRONT_DELAY_MS) % HIST;
+                const int at_cell = t > FRONT_DELAY_MS ? cell_hist[back] : -1;
+                held_front = at_cell < 0 ? 262.0f : front_pair(p, cells, n_cells, at_cell, along_hist[back]);
+            }
             const float at = trail[now];
             const float fwd_at_ir = t > IR_DELAY_MS ? trail[(t + HIST - IR_DELAY_MS) % HIST] : 0.0f;
             const path_steer_t how = path_steer(&pr, at, fwd_at_ir);
@@ -408,6 +431,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
                 if(how.align) now_k.kp = 0.0f;
                 heading = steer_step(&st, &now_k, held_l, held_r, dt, fwd.delta, how.gain);
             }
+            if(p->walls_ahead) path_front(&pr, fwd_at_ir, held_front, FRONT_WALL_REF_MM, CURVE_FRONT_MAX_MM);
         }
         control_step(&c, &k, &fwd, &rot, heading, dl, dr, dt);
         if(abs(c.pwm_l) > r.pwm_max) r.pwm_max = abs(c.pwm_l);

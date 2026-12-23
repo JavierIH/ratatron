@@ -154,6 +154,7 @@ uint8_t path_start(path_run_t *r, const run_path_t *path, const curve_t *curve, 
     r->first_edge = 0.5f * cell_mm;
     r->last_curve_end = 0.0f;
     r->carry = 0.0f;
+    r->front_n = 0;
     r->curves = 0;
     r->hold = 0;
     r->done = 0;
@@ -206,6 +207,7 @@ void path_step(path_run_t *r, profile_t *fwd, profile_t *rot, float dt_real){
             find_next(r);
             path_shift(r, r->carry);
             r->carry = 0.0f;
+            r->front_n = 0;
         }
         r->heading = r->base;
         if(r->s > r->curve_start){
@@ -267,6 +269,14 @@ void path_shift(path_run_t *r, float mm){
 
 void path_carry(path_run_t *r, float left){
     r->carry = (float)r->dir * left;
+}
+
+void path_front(path_run_t *r, float ir_at, float mm, float ref, float max_off){
+    if(r->next >= r->path.cells || r->s >= r->curve_start || ir_at < r->last_curve_end - CURVE_FRONT_EDGE_MM
+       || mm > FRONT_FAR_MAX_MM) return;
+    const float ahead = mm + fmaxf(mm - FRONT_FAR_MM, 0.0f) * FRONT_FAR_GAIN - ref;     // to the centre of its cell
+    const float off = ir_at + ahead - path_straight_end(r);
+    if(fabsf(off) < max_off) path_shift(r, off / (float)++r->front_n);
 }
 
 path_steer_t path_steer(const path_run_t *r, float at, float ir_at){

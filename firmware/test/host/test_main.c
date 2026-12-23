@@ -2044,20 +2044,63 @@ static void test_path_carry(void){
     CHECK(r.curves == 3 && fabsf(r.s - r.length) < 0.01f);
 }
 
-// Starting 12 mm ahead of or behind where it believes, the first curve leaves the robot 12 mm off the next corridor's
-// line: in a chain, the carry stops that from coming back two curves later.
-static void test_along_track(void){
-    static const int8_t stairs[7] = {0, 1, -1, 1, -1, 0, 0};
-    const run_path_t chain = {stairs, 7};
+// The wall ahead in the next curve's cell moves that curve to where it is (path_front()).
+static void test_path_front(void){
+    static const int8_t turns[6] = {0, 0, 1, 0, 0, 0};
+    const run_path_t path = {turns, 6};
     const curve_t c = default_curve();
-    float carried = 0.0f;
+    const float at_rest = FRONT_WALL_REF_MM, off = CURVE_FRONT_MAX_MM;
+    path_run_t r;
+    profile_t f, o;
+    CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    const float start = r.curve_start, centre = start - r.curve.pre + 0.5f * CELL_MM, length = r.length;
+    CHECK(fabsf(centre - 3.0f * CELL_MM) < 0.01f);
+    // Read 50 mm before the centre of its cell, where the path has it; then 10 mm farther: the mean of both.
+    path_front(&r, centre - 50.0f, at_rest + 50.0f, at_rest, off);
+    CHECK(fabsf(r.curve_start - start) < 0.01f);
+    path_front(&r, centre - 40.0f, at_rest + 50.0f, at_rest, off);
+    CHECK(fabsf(r.curve_start - (start + 5.0f)) < 0.01f && fabsf(r.length - (length + 5.0f)) < 0.01f);
+    // Far away the pair reads short: 171.9 are 88 + 91.5 mm.
+    CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    path_front(&r, centre - 91.5f, 171.9f, 88.0f, off);
+    CHECK(fabsf(r.curve_start - start) < 0.1f);
+    // Not that wall: too far off the path's, too far to read, none within reach, or the rule off.
+    path_front(&r, centre - 100.0f, at_rest + 100.0f - off - 20.0f, at_rest, off);
+    path_front(&r, centre - 130.0f, FRONT_FAR_MAX_MM + 1.0f, at_rest, off);
+    path_front(&r, centre - 60.0f, at_rest + 50.0f, at_rest, 0.0f);
+    CHECK(fabsf(r.curve_start - start) < 0.1f && r.front_n == 1);
+    // In the curve and past the last one, never.
+    while(r.s < start + 10.0f) path_step(&r, &f, &o, CONTROL_DT_S);
+    const float now = r.curve_start;
+    path_front(&r, centre - 40.0f, at_rest + 50.0f, at_rest, off);
+    CHECK(r.curve_start == now);
+    while(r.curves < 1) path_step(&r, &f, &o, CONTROL_DT_S);
+    const float end = r.length;
+    path_front(&r, r.s, at_rest + 50.0f, at_rest, off);
+    CHECK(r.length == end && r.front_n == 0);
+}
+
+// Starting 12 mm ahead of or behind where it believes, the first curve leaves the robot 12 mm off the next corridor's
+// line. The wall ahead of that curve says so before it; in a chain, the carry stops it from coming back two curves later.
+static void test_along_track(void){
+    static const int8_t one[8] = {0, 0, 0, 1, 0, 0, 0, 0}, stairs[7] = {0, 1, -1, 1, -1, 0, 0};
+    const run_path_t single = {one, 8}, chain = {stairs, 7};
+    const curve_t c = default_curve();
+    float seen = 0.0f, unseen = 1000.0f, carried = 0.0f;
     for(uint32_t seed = 1; seed <= 8; seed++){
         plant_t p = plant_nominal();
         p.seed = seed;
         p.ahead0 = seed & 1u ? -12.0f : 12.0f;
         const path_result_t r = sim_path_walls(&p, &chain, &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL, PARAM_KP, PARAM_KD);
         carried += fabsf(r.x_exit - 2.0f * CELL_MM) / 8.0f;
+        p.walls_l = p.walls_r = 0;      // only the wall ahead
+        const path_result_t bare = sim_path_walls(&p, &single, &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL, PARAM_KP, PARAM_KD);
+        p.walls_ahead = 1u << 4;
+        const path_result_t wall = sim_path_walls(&p, &single, &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL, PARAM_KP, PARAM_KD);
+        unseen = fminf(unseen, fabsf(bare.y_exit - 4.0f * CELL_MM));
+        seen = fmaxf(seen, fabsf(wall.y_exit - 4.0f * CELL_MM));
     }
+    CHECK(unseen > 10.0f && seen < 3.0f);
     CHECK(carried < 4.5f);      // 6.5 without the carry
 }
 
@@ -2479,6 +2522,7 @@ int main(int argc, char **argv){
     test_path_brake();
     test_path_steer();
     test_path_carry();
+    test_path_front();
     test_along_track();
     test_chain_centring();
     test_path_centring();

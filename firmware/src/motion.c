@@ -124,6 +124,7 @@ static float front_ref = FRONT_TRACK_REF_MM;    // mm
 static float align_ref = FRONT_WALL_REF_MM;     // mm
 static float race_accel = RACE_ACCEL_MM_S2;     // mm/s^2
 static float carry = 1.0f;                      // share of the lateral error before a curve carried past it (path_carry())
+static float front_curve = CURVE_FRONT_MAX_MM;  // mm
 static float late_margin = SEARCH_LATE_MARGIN_MM;   // mm
 static float settle_mm = SETTLE_MM, settle_deg = SETTLE_DEG;
 static float curve_radius = CURVE_RADIUS_MM, curve_ramp = CURVE_RAMP_MM, curve_angle = CURVE_ANGLE_DEG;
@@ -481,6 +482,15 @@ static void explore_step(explorer_t *ex, guard_t *g, float v, float ir_at, uint8
     ex->stopping = 1;
 }
 
+// The wall ahead in the next curve's cell says where that curve starts: a route's only along-track reference.
+static void curve_by_front(float ir_at){
+    const float fl = ir_mm(IR_FL), fr = ir_mm(IR_FR);
+    if(fabsf(fl - fr - (float)FRONT_SQUARE_OFFSET_MM) > FRONT_IR_MAX_DIFF_MM) return;
+    __disable_irq();        // SysTick steps the path
+    path_front(&run, ir_at, 0.5f * (fl + fr), align_ref, front_curve);
+    __enable_irq();
+}
+
 // Every forward move is a path (path.h); the front sensors, on straights only, stop it at a wall or short of an unexpected one.
 static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int16_t curve_speed, uint8_t *entered,
                               explorer_t *ex){
@@ -519,6 +529,7 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
         if(v > vmax) vmax = v;
         if(!short_stop) planned_end = run.length;   // it moves with the curves (path_shift()) and the search's cells
         if(ex) explore_step(ex, &g, v, ir_at, ir_seen >= FRONT_CONFIRM_MS);
+        else curve_by_front(ir_at);
 
         if(run.s >= run.curve_start || !path_on_straight(&run, ir_at)){
             ir_seen = ir_emergency = 0;     // turning, or the readings are from the curve
@@ -825,6 +836,7 @@ static const tunable_t TUNABLES[] = {
     {"ALIGN_REF", &align_ref, 60.0f, 130.0f, 1},            // 94: the alignment before 12-23
     {"RACE_ACCEL", &race_accel, 500.0f, 3000.0f, 0},
     {"CARRY", &carry, 0.0f, 2.0f, 2},                       // 0: none, as before 12-23
+    {"FRONT_CURVE", &front_curve, 0.0f, 80.0f, 0},          // 0: none, as before 12-23
     {"WHEEL_DIFF", &control_cfg.wheel_diff, -0.05f, 0.05f, 3},
     {"TICKS_MM", &control_cfg.ticks_per_mm, 8.5f, 9.6f, 3},
     {"LATE_MARGIN", &late_margin, 0.0f, 60.0f, 0},
@@ -851,9 +863,9 @@ void motion_curve_info(uint8_t line){
               format_fixed(e, sizeof(e), c.length, 1), (int)curve_speed_limit(&c));
     }
     else if(line == 2){
-        print("@D INFO curve_pre_slip=%s curve_pre_v0=%d steer_jump_mm=%d steer_hold_mm=%d carry=%s\n",
+        print("@D INFO curve_pre_slip=%s curve_pre_v0=%d steer_jump_mm=%d steer_hold_mm=%d carry=%s front_curve_mm=%d\n",
               format_fixed(a, sizeof(a), curve_pre_slip, 1), (int)curve_pre_v0, (int)steer_cfg.jump_mm,
-              (int)steer_cfg.hold_mm, format_fixed(b, sizeof(b), carry, 2));
+              (int)steer_cfg.hold_mm, format_fixed(b, sizeof(b), carry, 2), (int)front_curve);
     }
     else{
         // WHEEL_DIFF in millionths: format_fixed() stops at 3 decimals.

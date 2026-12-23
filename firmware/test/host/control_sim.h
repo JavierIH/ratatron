@@ -24,6 +24,7 @@ typedef struct {
     float curve_slip;           // deg a 90 deg curve at CURVE_SLIP_VREF_MM_S turns less than the encoders say (~v^2)
     float side_lever_mm;        // side readings' shift per radian of yaw (sensors at the nose, angled beams)
     uint32_t walls_l, walls_r;  // bit i: a wall on that side of the i-th cell (0: the start); a curve's inner side is open
+    uint32_t walls_ahead;       // bit i: a wall ahead in the i-th cell, if the path curves there (0: none)
     uint32_t seed;
 } plant_t;
 
@@ -67,7 +68,7 @@ sim_result_t sim_turn(const plant_t *p, float deg, float speed, float accel);
 // `accel` as the robot's ACCEL: a race brakes at it and speeds up at RACE_ACCEL_MM_S2 at most.
 path_result_t sim_path(const plant_t *p, const run_path_t *path, const curve_t *curve, float v_straight,
                        float v_curve, float accel);
-// The same between walls, the centring as motion.c runs it.
+// The same between walls, the centring and the curves' start by the wall ahead as motion.c runs them.
 path_result_t sim_path_walls(const plant_t *p, const run_path_t *path, const curve_t *curve, float v_straight,
                              float v_curve, float accel, float kp, float kd);
 

@@ -114,6 +114,17 @@ The numbers behind the constants that docs/design.md does not already give
   11-17) the lateral the side walls gave before a curve against the
   along-track error the front wall gave after it: slope 1.15, r 0.91 (181
   curves); taking it off leaves 6.5 mm rms of 15.7 (11-17 alone: 6.5 of 17.8).
+- The wall ahead of a curve says where it starts (`CURVE_FRONT_MAX_MM` 40,
+  `TUNE FRONT_CURVE`, 0 = as before 12-23; from recordings, still to
+  validate on the robot). The front pair far away reads short, alike in the
+  131 recordings that approach a wall (reading less real, mm): -0.3 at
+  140-150, -3.6 at 160-170, -6.1 at 170-180 (sd 2.3), -9.1 at 180-190, -11.7
+  at 190-200, -17.5 at 210-220, then it saturates: `FRONT_FAR_*` undo that up
+  to a reading of 200 (217 real). With it, the along-track error the wall
+  gives before a curve is the lateral after it: slope 0.98, r 0.75 (178
+  curves), 9.7 mm rms left of 14.6 (11-17: 8.5 of 12.8). `CURVE_FRONT_EDGE_MM`
+  15: in a chain the wall is only within reach from the end of the curve
+  before; read from 15 mm before it (3 deg off the axis) 9.0 are left of 13.0.
 - Curves at 400 mm/s: 2.3 m/s^2 sideways (braking at 5 slipped, 3 was near
   the grip limit), 4400 deg/s^2 at the ramps (in-place turns use 5000),
   outer wheel at 560 mm/s. The robot follows the reference a few ms late,
