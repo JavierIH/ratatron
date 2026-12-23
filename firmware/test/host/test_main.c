@@ -2009,6 +2009,7 @@ static void test_steer_drift(void){
         .kp = PARAM_KP, .kd = PARAM_KD, .track_mm = SIDE_WALL_TRACK_MM, .center_l_mm = 84.0f, .center_r_mm = 84.0f,
         .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM, .average_steps = 1,
         .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG, .noise_mm = STEER_NOISE_MM,
+        .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
     };
     const float dt = 0.001f, ds = 0.5f, per_deg = 3.14159265f / 180.0f;
     steer_t s;
@@ -2021,7 +2022,7 @@ static void test_steer_drift(void){
             y -= ds * (s.heading - 5.0f) * per_deg;
             steer_step(&s, &k, 84.0f - y, 84.0f + y, dt, ds, 1.0f);
         }
-        steer_keep(&s, &k);
+        steer_keep(&s, &k, 0.0f);
         CHECK(fabsf(s.parallel - (learning ? 5.0f : 0.0f)) < 0.7f);
         CHECK(fabsf(s.kept - s.parallel) < STEER_CURVE_KEEP_DEG + 0.001f);
     }
@@ -2029,16 +2030,32 @@ static void test_steer_drift(void){
     const float learned = s.parallel;
     steer_restart(&s);
     for(int i = 0; i < 20; i++) steer_step(&s, &k, 84.0f + 0.1f * (float)i, 84.0f - 0.1f * (float)i, dt, ds, 1.0f);
-    steer_keep(&s, &k);
+    steer_keep(&s, &k, 0.0f);
     CHECK(fabsf(s.parallel - learned) < 0.5f);
     const float then = s.parallel;
     steer_restart(&s);
     for(int i = 0; i < 400; i++) steer_step(&s, &k, 250.0f, 250.0f, dt, ds, 1.0f);
-    steer_keep(&s, &k);
+    steer_keep(&s, &k, 0.0f);
     CHECK(s.parallel == then);
+    // 10 mm off the line past a curve: it left with the heading ~4 deg wrong, unless the path expected it; first seen
+    // 300 mm on, much less wrong but far surer.
+    const float expected[3] = {0.0f, 10.0f, 0.0f}, least[3] = {1.0f, -0.05f, 0.9f}, most[3] = {2.0f, 0.05f, 1.3f};
+    for(int i = 0; i < 3; i++){
+        steer_reset(&s);
+        steer_keep(&s, &k, expected[i]);
+        steer_restart(&s);
+        for(int j = 0; i == 2 && j < 600; j++) steer_step(&s, &k, 250.0f, 250.0f, dt, ds, 0.0f);
+        while(!s.seen) steer_step(&s, &k, 74.0f, 94.0f, dt, ds, 0.0f);
+        steer_keep(&s, &k, 0.0f);
+        CHECK(s.parallel > least[i] && s.parallel < most[i]);
+    }
+    steer_reset(&s);                // before any curve it only says how the robot was put down
+    while(!s.seen) steer_step(&s, &k, 74.0f, 94.0f, dt, ds, 0.0f);
+    steer_keep(&s, &k, 0.0f);
+    CHECK(s.parallel == 0.0f);
     // The correction under way goes away as fast as the centring turns, not in one step (a slip, to the rotation loop).
     s.heading = s.parallel - 15.0f;
-    steer_keep(&s, &k);
+    steer_keep(&s, &k, 0.0f);
     const float from = s.heading, step = k.kp * k.error_max_mm * dt;
     CHECK(fabsf(s.kept - (s.parallel - STEER_CURVE_KEEP_DEG)) < 0.001f);
     CHECK(fabsf(steer_hold(&s, &k, dt) - (from + step)) < 0.001f);
@@ -2071,10 +2088,14 @@ static void test_path_carry(void){
     CHECK(fabsf(r.s - (planned + later[1])) < 0.01f);
     // In a chain the next curve cannot start before this one ends: only as much sooner as there is.
     CHECK(path_start(&r, &stairs, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    const float room = 2.0f * r.curve.post;     // between two curves in consecutive cells (at 400, `pre` more)
     while(r.s < r.curve_start + 20.0f) path_step(&r, &f, &o, CONTROL_DT_S);
     path_carry(&r, -100.0f);
     while(r.curves < 1) path_step(&r, &f, &o, CONTROL_DT_S);
     CHECK(r.curve_start >= r.last_curve_end && r.curve_start < r.last_curve_end + 1.0f);
+    CHECK(fabsf(r.late - (100.0f - room - (r.curve.pre - c.pre))) < 1.0f);
+    while(r.curves < 2) path_step(&r, &f, &o, CONTROL_DT_S);
+    CHECK(r.late == 0.0f);
     while(!r.done) path_step(&r, &f, &o, CONTROL_DT_S);
     CHECK(r.curves == 3 && fabsf(r.s - r.length) < 0.01f);
 }
@@ -2099,6 +2120,14 @@ static void test_path_front(void){
     CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
     path_front(&r, centre - 91.5f, 171.9f, 88.0f, off);
     CHECK(fabsf(r.curve_start - start) < 0.1f);
+    // Seen when it should have started already: at once, and late by the rest.
+    CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    while(r.s < start - 10.0f) path_step(&r, &f, &o, CONTROL_DT_S);
+    const float gap = start - r.s;
+    path_front(&r, r.s, at_rest + centre - 35.0f - r.s, at_rest, off);
+    CHECK(fabsf(r.curve_start - r.s) < 0.01f && fabsf(r.late - (35.0f - gap)) < 0.01f);
+    CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    path_front(&r, centre - 91.5f, 171.9f, 88.0f, off);
     // Not that wall: too far off the path's, too far to read, none within reach, or the rule off.
     path_front(&r, centre - 100.0f, at_rest + 100.0f - off - 20.0f, at_rest, off);
     path_front(&r, centre - 130.0f, FRONT_FAR_MAX_MM + 1.0f, at_rest, off);

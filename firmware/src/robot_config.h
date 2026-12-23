@@ -96,7 +96,9 @@
 #define STEER_FADE_MM           40.0f   // the centring fades out over the last mm before a curve and the end
 #define STEER_CURVE_KEEP_DEG    2.0f    // a curve keeps at most this of a correction under way, about the offset parallel to the walls...
 #define STEER_DRIFT_DEG         1.0f    // ...which drifts this much a curve (real races: -10 to +6 deg after 6)...
-#define STEER_NOISE_MM          2.0f    // ...and shows in the sides within this much
+#define STEER_NOISE_MM          2.0f    // ...and shows in the sides along a corridor, good within this much...
+#define STEER_EXIT_MM           5.0f    // ...and in how far off the line each curve ends, within this much (real races: 4.6-6.2)
+#define SIDE_LEVER_MM           57.0f   // the side readings move this much per radian of yaw (at the nose; recordings: 50-64)
 #define STEER_CURVE_EDGE_MM     8.0f    // the centring also reads the sides over a curve's first and last mm (clothoid: < 1 deg off the axis)
 
 // ---- Smooth curves (speed run, path.h) ------------------------------------------------

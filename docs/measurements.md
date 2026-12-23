@@ -134,6 +134,13 @@ The numbers behind the constants that docs/design.md does not already give
   +-2 deg about 0, so they threw away the rest and the robot left each one
   that much crooked: 1.4-1.8 mm off per degree after the next (r -0.5 to
   -0.8, 221 curves), the 5-15 mm to the right of the 11-17 chains.
+- That drift also shows in how far off the line each curve ends
+  (`STEER_EXIT_MM` 5.0): in the same races, with the along-track part taken
+  off (front wall, or carried), -1.4 to -1.8 mm per degree and 4.6-6.2 mm
+  left. In a chain, 16 mm of corridor say much less. `SIDE_LEVER_MM` 57
+  (1 mm per degree of yaw): each side against the encoders' heading over 460
+  wall stretches, races and `CAL STRAIGHT`, 0.85-1.12 mm/deg at 300-900 mm/s
+  with the readings 20-24 ms late (the fronts' 22; 0-8 on in-place turns).
 - Curves at 400 mm/s: 2.3 m/s^2 sideways (braking at 5 slipped, 3 was near
   the grip limit), 4400 deg/s^2 at the ramps (in-place turns use 5000),
   outer wheel at 560 mm/s. The robot follows the reference a few ms late,

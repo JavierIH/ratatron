@@ -92,7 +92,9 @@ typedef struct {
     uint8_t average_steps;  // side readings averaged over this many steps (<= STEER_AVERAGE_MAX)
     float keep_deg;         // a curve keeps at most this of a correction under way...
     float drift_deg;        // ...about the heading parallel to the walls, which drifts this much a curve (0: always 0)...
-    float noise_mm;         // ...and is measured with the lateral error known within this much
+    float noise_mm;         // ...and shows in the lateral error along a corridor, known within this much...
+    float exit_mm;          // ...and in the one each curve leaves, within this much,
+    float exit_lever_mm;    // which is this many mm per radian of it
 } steer_config_t;
 
 #define STEER_AVERAGE_MAX 16    // STEER_AVERAGE_MS; more is never asked
@@ -106,20 +108,25 @@ typedef struct {
     float hold[2];          // mm each side must still read steady before it counts
     float parallel, spread; // heading offset that runs parallel to the walls, and its uncertainty (deg^2)
     float kept;             // heading offset a curve goes back to
-    float first;            // this corridor's first error, mm...
-    float gone, swept;      // ...mm since then, and the heading offset summed over them (deg mm)...
-    float run, turned;      // ...both at the last error
+    float expected;         // lateral error the last curve should have left, mm
+    float gone;             // mm into this corridor
+    float first, first_at;  // its first error, and where, mm...
+    float swept;            // ...the heading offset summed since then (deg mm)...
+    float run, turned;      // ...mm since then and that sum, at the last error
     uint8_t slot;
     uint8_t wall;           // steer_wall_t in use
     uint8_t valid;          // error holds a reading
     uint8_t fresh;          // no readings yet: the next ones start the history
+    uint8_t seen;           // this corridor had an error
+    uint8_t curved;         // it comes after a curve
 } steer_t;
 
 void steer_reset(steer_t *s);
 // A new corridor (after a curve): forget the readings, keep the heading offset.
 void steer_restart(steer_t *s);
-// Into a curve: go on parallel to the walls, as the corridor just left says (the encoders' heading drifts from curve to curve).
-void steer_keep(steer_t *s, const steer_config_t *k);
+// Into a curve: go on parallel to the walls, as the corridor just left says (the encoders' heading drifts from curve to
+// curve). `expected`: lateral error (mm) this curve will leave, as far as the path knows.
+void steer_keep(steer_t *s, const steer_config_t *k, float expected);
 // One period inside the curve: back to the offset kept, no faster than the centring turns (at once, 15 deg read as a slip).
 float steer_hold(steer_t *s, const steer_config_t *k, float dt);
 // One period of the wall follower: side readings (mm), dt (s), ds (mm travelled), gain (fades to 0 at a move's end).

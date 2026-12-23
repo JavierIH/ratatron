@@ -179,20 +179,30 @@ void control_step(control_t *c, const control_config_t *k, const profile_t *fwd,
 
 void steer_reset(steer_t *s){
     s->heading = s->parallel = s->kept = 0.0f;
-    s->spread = 0.0f;
+    s->spread = s->expected = 0.0f;
+    s->curved = 0;
     steer_restart(s);
 }
 
-void steer_keep(steer_t *s, const steer_config_t *k){
+// One measure of the parallel heading offset, good within `noise` deg (a Kalman filter).
+static void steer_learn(steer_t *s, float seen, float noise){
+    const float gain = s->spread / (s->spread + noise * noise);
+    s->parallel += gain * (seen - s->parallel);
+    s->spread *= 1.0f - gain;
+}
+
+void steer_keep(steer_t *s, const steer_config_t *k, float expected){
     s->spread += k->drift_deg * k->drift_deg;
-    if(s->run > 0.0f){
-        // Mean offset plus the way the robot still moved sideways, as sure as the corridor is long (a Kalman filter).
-        const float per_mm = 1.0f / s->run, noise = k->noise_mm * 57.29578f * per_mm;
-        const float seen = (s->turned + 57.29578f * (s->error - s->first)) * per_mm;
-        const float gain = s->spread / (s->spread + noise * noise);
-        s->parallel += gain * (seen - s->parallel);
-        s->spread *= 1.0f - gain;
+    if(s->seen && s->curved){       // off the line after the curve: its heading was wrong, and so up to the first reading
+        const float per_mm = 57.29578f / (k->exit_lever_mm + s->first_at);
+        steer_learn(s, s->kept + (s->first - s->expected) * per_mm, k->exit_mm * per_mm);
     }
+    if(s->run > 0.0f){              // along the corridor: the mean offset plus the way the robot still moved sideways
+        const float per_mm = 57.29578f / s->run;
+        steer_learn(s, s->turned / s->run + (s->error - s->first) * per_mm, k->noise_mm * per_mm);
+    }
+    s->curved = 1;
+    s->expected = expected;
     s->kept = s->parallel + clampf(s->heading - s->parallel, -k->keep_deg, k->keep_deg);
 }
 
@@ -211,6 +221,7 @@ void steer_restart(steer_t *s){
     s->valid = 0;
     s->fresh = 1;
     s->gone = s->swept = s->run = s->turned = 0.0f;
+    s->seen = 0;
 }
 
 // In range and steady over hold_mm: a wall's end first reads farther, then edges for ~7-16 mm (10-08 recordings);
@@ -235,10 +246,8 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
                         : left ? STEER_WALL_LEFT : STEER_WALL_NONE;
     if(walls != s->wall) s->valid = 0;          // another reference: no derivative across the change
     s->wall = walls;
-    if(s->gone > 0.0f){
-        s->gone += ds;
-        s->swept += s->heading * ds;
-    }
+    s->gone += ds;
+    if(s->seen) s->swept += s->heading * ds;
     if(walls == STEER_WALL_NONE) return s->heading;
     const float error_r = sr_mm - k->center_r_mm, error_l = k->center_l_mm - sl_mm;
     const float raw = clampf(walls == STEER_WALL_BOTH ? 0.5f * (error_r + error_l) : right ? error_r : error_l,
@@ -259,11 +268,12 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
     const float error = s->sum / (float)n;
     s->heading += gain * (k->kp * error * dt + k->kd * (error - s->error));    // > 0: to the right
     s->error = error;
-    if(s->gone <= 0.0f){
+    if(!s->seen){
+        s->seen = 1;
         s->first = error;
-        s->gone = 1.0e-3f;
+        s->first_at = s->gone;
     }
-    s->run = s->gone;
+    s->run = s->gone - s->first_at;
     s->turned = s->swept;
     return s->heading;
 }

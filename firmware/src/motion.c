@@ -117,6 +117,8 @@ static steer_config_t steer_cfg = {
     .keep_deg = STEER_CURVE_KEEP_DEG,
     .drift_deg = STEER_DRIFT_DEG,
     .noise_mm = STEER_NOISE_MM,
+    .exit_mm = STEER_EXIT_MM,
+    .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
     // kp, kd: the parameters, set per move
 };
 
@@ -194,7 +196,7 @@ void motion_tick_1ms(void){
         if(how.hold){
             if(!steer_blind){
                 path_carry(&run, carry * steer.error);      // the last one measured in this corridor (0: no walls)
-                steer_keep(&steer, &steer_cfg);
+                steer_keep(&steer, &steer_cfg, (float)run.dir * run.late);
             }
             steer_blind = 1;
             heading = steer_hold(&steer, &steer_cfg, CONTROL_DT_S);

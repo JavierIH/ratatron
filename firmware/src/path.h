@@ -55,6 +55,7 @@ typedef struct {
     float curve_start;      // mm where it starts (a huge value if none)
     float last_curve_end;   // mm where the previous curve ended (0 if none yet)
     float carry;            // mm later that what follows the next curve comes (path_carry())
+    float late;             // mm the next curve starts later than it should, for want of room (path_shift())
     uint16_t front_n;       // readings of the wall ahead of the next curve so far (path_front())
     uint8_t curves;         // curves finished
     uint8_t hold;           // brake to a stop on the path and wait there (PAUSE)
@@ -73,7 +74,8 @@ void path_step(path_run_t *r, profile_t *fwd, profile_t *rot, float dt);
 // A path decided on the way grows one cell (turn[cells - 1] written by the caller); 0 once arrived, moved, full or curving.
 uint8_t path_grow(path_run_t *r);
 
-// The next curve and all after it come `mm` later (sooner if < 0, never before the reference nor over the last curve).
+// The next curve and all after it come `mm` later (sooner if < 0, never before the reference nor over the last curve:
+// what is missing is `late`).
 void path_shift(path_run_t *r, float mm);
 // The robot enters the next curve `left` mm left of the centre line: past its 90 deg that is no longer a lateral error
 // but how far behind (a curve to the right) or ahead (left) it is, so all that follows comes that much later or sooner.
