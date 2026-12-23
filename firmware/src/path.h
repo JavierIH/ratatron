@@ -39,7 +39,8 @@ typedef struct {
     curve_t shape;          // the curve as given (slip terms included)
     curve_t curve;          // the next (or current) curve as taken at its speed
     float cell_mm;
-    float v_straight, v_curve, accel;   // mm/s, mm/s (the next or current curve's), mm/s^2
+    float v_straight, v_curve;  // mm/s, the latter the next or current curve's
+    float accel, brake;         // mm/s^2, speeding up and slowing down
     float v_route_curve;    // mm/s, the curves' speed outside chains
     float length;           // mm, start to end as planned
     float stop_at;          // mm, where the run ends: moves with a wall seen at the end, or earlier to stop short
@@ -64,7 +65,7 @@ typedef struct {
 
 // v_curve is lowered if the last straight cannot brake from it; slip_k and pre_k grow the curves with speed. 0 if malformed.
 uint8_t path_start(path_run_t *r, const run_path_t *path, const curve_t *curve, float cell_mm,
-                   float v_straight, float v_curve, float accel);
+                   float v_straight, float v_curve, float accel, float brake);
 // One period: advances the reference into the two profiles control_step() follows.
 void path_step(path_run_t *r, profile_t *fwd, profile_t *rot, float dt);
 // A path decided on the way grows one cell (turn[cells - 1] written by the caller); 0 once arrived, moved, full or curving.

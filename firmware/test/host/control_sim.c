@@ -293,7 +293,7 @@ static uint8_t path_cells(const plant_t *p, const run_path_t *path, path_cell_t 
 }
 
 static path_result_t path_run(const plant_t *p, const run_path_t *path, const curve_t *curve, float v_straight,
-                              float v_curve, float accel, const steer_config_t *sk){
+                              float v_curve, float accel, float brake, const steer_config_t *sk){
     const float dt = CONTROL_DT_S;
     const control_config_t k = firmware_control();
     const double rad = 3.14159265358979 / 180.0;
@@ -308,7 +308,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
     control_reset(&c);
     motor_init(&ml, p->gain_l / MOTOR_KV_L, p);
     motor_init(&mr, p->gain_r / MOTOR_KV_R, p);
-    if(!path_start(&pr, path, curve, CELL_MM, v_straight, v_curve, accel)) return r;
+    if(!path_start(&pr, path, curve, CELL_MM, v_straight, v_curve, accel, brake)) return r;
     float xl = 0.0f, xr = 0.0f;
     int32_t cl = 0, cr = 0;
     double x = -(double)p->y0, y = 0.0, yaw = p->yaw0;  // true pose: mm, deg (> 0 right of the start heading)
@@ -449,7 +449,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
 
 path_result_t sim_path(const plant_t *p, const run_path_t *path, const curve_t *curve, float v_straight,
                        float v_curve, float accel){
-    return path_run(p, path, curve, v_straight, v_curve, accel, NULL);
+    return path_run(p, path, curve, v_straight, v_curve, fminf(accel, RACE_ACCEL_MM_S2), accel, NULL);
 }
 
 path_result_t sim_path_walls(const plant_t *p, const run_path_t *path, const curve_t *curve, float v_straight,
@@ -459,5 +459,5 @@ path_result_t sim_path_walls(const plant_t *p, const run_path_t *path, const cur
         .center_r_mm = LANE_WIDTH_MM / 2.0f, .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM,
         .hold_mm = STEER_HOLD_MM, .average_steps = STEER_AVERAGE_MS,
     };
-    return path_run(p, path, curve, v_straight, v_curve, accel, &sk);
+    return path_run(p, path, curve, v_straight, v_curve, fminf(accel, RACE_ACCEL_MM_S2), accel, &sk);
 }

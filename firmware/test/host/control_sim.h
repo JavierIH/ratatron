@@ -63,6 +63,7 @@ typedef struct {
 plant_t plant_nominal(void);
 sim_result_t sim_straight(const plant_t *p, float mm, float speed, float accel, float kp, float kd);
 sim_result_t sim_turn(const plant_t *p, float deg, float speed, float accel);
+// `accel` as the robot's ACCEL: a race brakes at it and speeds up at RACE_ACCEL_MM_S2 at most.
 path_result_t sim_path(const plant_t *p, const run_path_t *path, const curve_t *curve, float v_straight,
                        float v_curve, float accel);
 // The same between walls (both sides of every straight cell) with the centring as motion.c runs it.

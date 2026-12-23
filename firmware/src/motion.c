@@ -445,7 +445,7 @@ static void explore_step(explorer_t *ex, guard_t *g, float v, float ir_at, uint8
         }
     }
     // Due just before the reference must brake for its current end (the cell's centre or a wall ahead).
-    if(!run.done && run.s < run.stop_at - v * v / (2.0f * run.accel) - late_margin) return;
+    if(!run.done && run.s < run.stop_at - v * v / (2.0f * run.brake) - late_margin) return;
 
     wall_sense_t w;
     w.left = sighting(ex->samples, ex->walls_l);
@@ -461,7 +461,7 @@ static void explore_step(explorer_t *ex, guard_t *g, float v, float ir_at, uint8
         leg_timing.max_us = us;
         leg_timing.max_pops = maze_plan_pops() - pops0;
     }
-    if(!run.done && run.s >= run.stop_at - v * v / (2.0f * run.accel)) leg_timing.late++;
+    if(!run.done && run.s >= run.stop_at - v * v / (2.0f * run.brake)) leg_timing.late++;
     ex->last_l = w.left;
     ex->last_r = w.right;
     ex->samples = ex->walls_l = ex->walls_r = 0;
@@ -487,7 +487,7 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
     if(!curve_from_tuning(&curve)
        || !path_start(&run, path, &curve, CELL_MM, (float)cruise_speed,
                       fminf((float)curve_speed, curve_speed_limit(&curve)),
-                      ex ? (float)params.accel : fminf((float)params.accel, RACE_ACCEL_MM_S2))){
+                      ex ? (float)params.accel : fminf((float)params.accel, RACE_ACCEL_MM_S2), (float)params.accel)){
         print("!! invalid route\n");
         return MOVE_LOST;
     }
@@ -544,7 +544,7 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
         if(ir_seen >= FRONT_CONFIRM_MS && !run.done){
             // Where the robot stops centred before this wall, from the reading IR_DELAY_MS old.
             float end = ir_at + 0.5f * (fl + fr) - front_ref;
-            const float soonest = run.s + v * v / (4.0f * run.accel);     // braking twice as hard
+            const float soonest = run.s + v * v / (4.0f * run.brake);     // braking twice as hard
             float centre;
             if(end < expected - 0.5f * CELL_MM){
                 // A wall the map had as open: stop at the centre of the cell before it.

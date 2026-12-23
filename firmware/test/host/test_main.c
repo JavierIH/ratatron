@@ -271,7 +271,7 @@ static float route_seconds(const int8_t *turns, uint8_t cells, float v_fast, flo
     profile_t f, o;
     profile_reset(&f);
     profile_reset(&o);
-    if(!path_start(&r, &path, &c, CELL_MM, v_fast, v_curve, PARAM_ACCEL)) return 0.0f;
+    if(!path_start(&r, &path, &c, CELL_MM, v_fast, v_curve, RACE_ACCEL_MM_S2, PARAM_ACCEL)) return 0.0f;
     uint32_t steps = 0;
     while(!r.done && steps < 1000000u){
         path_step(&r, &f, &o, CONTROL_DT_S);
@@ -1650,7 +1650,7 @@ static void test_path_reference(void){
         for(size_t k = 0; k < 3; k++){
             const run_path_t path = {paths[i].turn, paths[i].cells};
             path_run_t r;
-            CHECK(path_start(&r, &path, &c, CELL_MM, speeds[k][0], speeds[k][1], 3000.0f));
+            CHECK(path_start(&r, &path, &c, CELL_MM, speeds[k][0], speeds[k][1], 3000.0f, 3000.0f));
             ref_walk_t w = walk_reference(&r, 20000);
             const int ok = w.done && fabs(w.x - paths[i].x) < 0.3 && fabs(w.y - paths[i].y) < 0.3
                         && fabs(w.heading - paths[i].heading) < 0.01;
@@ -1671,17 +1671,17 @@ static void test_path_reference(void){
     const int8_t corner[2] = {1, 0};
     const run_path_t path = {corner, 2};
     path_run_t r;
-    CHECK(path_start(&r, &path, &c, CELL_MM, 2000.0f, 2000.0f, 3000.0f));
+    CHECK(path_start(&r, &path, &c, CELL_MM, 2000.0f, 2000.0f, 3000.0f, 3000.0f));
     CHECK(fabsf(r.v_curve - sqrtf(2.0f * 3000.0f * (c.post + 90.0f))) < 0.1f);
     // Malformed paths are refused.
     const int8_t bad_last[2] = {0, 1}, bad_turn[2] = {2, 0};
-    CHECK(!path_start(&r, &(run_path_t){bad_last, 2}, &c, CELL_MM, 700.0f, 400.0f, 3000.0f));
-    CHECK(!path_start(&r, &(run_path_t){bad_turn, 2}, &c, CELL_MM, 700.0f, 400.0f, 3000.0f));
-    CHECK(!path_start(&r, &(run_path_t){corner, 0}, &c, CELL_MM, 700.0f, 400.0f, 3000.0f));
+    CHECK(!path_start(&r, &(run_path_t){bad_last, 2}, &c, CELL_MM, 700.0f, 400.0f, 3000.0f, 3000.0f));
+    CHECK(!path_start(&r, &(run_path_t){bad_turn, 2}, &c, CELL_MM, 700.0f, 400.0f, 3000.0f, 3000.0f));
+    CHECK(!path_start(&r, &(run_path_t){corner, 0}, &c, CELL_MM, 700.0f, 400.0f, 3000.0f, 3000.0f));
     // A calibrated angle: the encoders turn 88 per real 90, the shape stays.
     curve_t c88;
     CHECK(curve_setup(&c88, CURVE_RADIUS_MM, CURVE_RAMP_MM, 88.0f, CELL_MM));
-    CHECK(path_start(&r, &path, &c88, CELL_MM, 700.0f, 400.0f, 3000.0f));
+    CHECK(path_start(&r, &path, &c88, CELL_MM, 700.0f, 400.0f, 3000.0f, 3000.0f));
     ref_walk_t w = walk_reference(&r, 20000);
     CHECK(fabs(w.x - 180.0) < 0.3 && fabs(w.y - 180.0) < 0.3);
     CHECK(fabsf(r.heading - 88.0f) < 0.001f);
@@ -1696,7 +1696,7 @@ static void test_path_control(void){
     const int8_t corner[3] = {0, 1, 0};
     const run_path_t path = {corner, 3};
     path_run_t r;
-    CHECK(path_start(&r, &path, &c, CELL_MM, 700.0f, 400.0f, 3000.0f));
+    CHECK(path_start(&r, &path, &c, CELL_MM, 700.0f, 400.0f, 3000.0f, 3000.0f));
     while(r.s < r.curve_start + 0.5f * c.length) path_step(&r, &fwd, &rot, CONTROL_DT_S);
     r.hold = 1;
     for(int i = 0; i < 300; i++) path_step(&r, &fwd, &rot, CONTROL_DT_S);
@@ -1713,7 +1713,7 @@ static void test_path_control(void){
     const run_path_t straight = {NULL, 5};
     uint8_t entered;
     float centre;
-    CHECK(path_start(&r, &straight, &c, CELL_MM, 700.0f, 400.0f, 3000.0f));
+    CHECK(path_start(&r, &straight, &c, CELL_MM, 700.0f, 400.0f, 3000.0f, 3000.0f));
     CHECK(path_straight_centre(&r, 100.0f, 0, &entered, &centre) && entered == 0 && centre == 0.0f);
     CHECK(path_straight_centre(&r, 100.0f, 1, &entered, &centre) && entered == 1 && centre == 180.0f);
     CHECK(path_straight_centre(&r, 700.0f, 1, &entered, &centre) && entered == 4 && centre == 720.0f);
@@ -1729,7 +1729,7 @@ static void test_path_control(void){
     // After a curve: the straight starts at the curve cell's exit edge.
     const int8_t late[4] = {0, -1, 0, 0};
     const run_path_t after = {late, 4};
-    CHECK(path_start(&r, &after, &c, CELL_MM, 700.0f, 400.0f, 3000.0f));
+    CHECK(path_start(&r, &after, &c, CELL_MM, 700.0f, 400.0f, 3000.0f, 3000.0f));
     CHECK(path_straight_centre(&r, 0.0f, 0, &entered, &centre) && entered == 0 && centre == 0.0f);
     CHECK(fabsf(path_straight_end(&r) - (1.5f * CELL_MM + 0.5f * CELL_MM)) < 0.001f);   // the curve cell's centre
     while(r.curves == 0) path_step(&r, &fwd, &rot, CONTROL_DT_S);
@@ -1749,7 +1749,7 @@ static void test_path_grow(void){
     profile_t f, o;
     profile_reset(&f);
     profile_reset(&o);
-    CHECK(path_start(&r, &path, &c, CELL_MM, 450.0f, 450.0f, PARAM_ACCEL));
+    CHECK(path_start(&r, &path, &c, CELL_MM, 450.0f, 450.0f, PARAM_ACCEL, PARAM_ACCEL));
     uint8_t decided = 0;
     float entry = 0.5f * CELL_MM;       // entry edge of the next cell to decide
     float v_min = 1e9f;
@@ -1771,7 +1771,7 @@ static void test_path_grow(void){
     CHECK(v_min > 449.0f);              // never braked for an end that then moved
     path_run_t once;
     const run_path_t whole = {plan, 9};
-    CHECK(path_start(&once, &whole, &c, CELL_MM, 450.0f, 450.0f, PARAM_ACCEL));
+    CHECK(path_start(&once, &whole, &c, CELL_MM, 450.0f, 450.0f, PARAM_ACCEL, PARAM_ACCEL));
     CHECK(fabsf(r.length - once.length) < 0.01f && fabsf(r.s - once.length) < 0.01f);
     CHECK(fabsf(r.heading - 90.0f * (1 - 1 + 1 - 1)) < 0.001f && r.curves == 4);
     ref_walk_t a = walk_reference(&once, 20000);
@@ -1779,7 +1779,7 @@ static void test_path_grow(void){
     // Too late: a curve cannot be added once the reference is past its start.
     int8_t late[3] = {0, 0, 0};
     run_path_t p2 = {late, 1};
-    CHECK(path_start(&r, &p2, &c, CELL_MM, 450.0f, 450.0f, PARAM_ACCEL));
+    CHECK(path_start(&r, &p2, &c, CELL_MM, 450.0f, 450.0f, PARAM_ACCEL, PARAM_ACCEL));
     while(r.s < CELL_MM / 2 + c.pre + 1.0f) path_step(&r, &f, &o, CONTROL_DT_S);
     late[0] = 1;
     CHECK(!path_grow(&r));
@@ -1892,7 +1892,7 @@ static void test_curve_chain(void){
     c.chain_v = 400.0f;
     path_run_t r;
     profile_t fwd, rot;
-    CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 480.0f, PARAM_ACCEL));
+    CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 480.0f, PARAM_ACCEL, PARAM_ACCEL));
     CHECK(r.next == 1 && fabsf(r.v_curve - 400.0f) < 0.01f);
     float v_chain = 0.0f, v_single = 0.0f;
     for(int i = 0; i < 20000 && !r.done; i++){
@@ -1910,7 +1910,7 @@ static void test_curve_chain(void){
     // Two curves are not a chain.
     static const int8_t pair[6] = {0, 1, -1, 0, 0, 0};
     const run_path_t two = {pair, 6};
-    CHECK(path_start(&r, &two, &c, CELL_MM, 900.0f, 480.0f, PARAM_ACCEL));
+    CHECK(path_start(&r, &two, &c, CELL_MM, 900.0f, 480.0f, PARAM_ACCEL, PARAM_ACCEL));
     CHECK(fabsf(r.v_curve - 480.0f) < 0.01f);
 }
 
@@ -1924,15 +1924,15 @@ static void test_curve_pre_slip(void){
     c.pre_k = 7.0f / (vref2 - 300.0f * 300.0f);
     c.pre_v0 = 300.0f;
     path_run_t r;
-    CHECK(path_start(&r, &e, &c, CELL_MM, 900.0f, CURVE_SLIP_VREF_MM_S, PARAM_ACCEL));
+    CHECK(path_start(&r, &e, &c, CELL_MM, 900.0f, CURVE_SLIP_VREF_MM_S, PARAM_ACCEL, PARAM_ACCEL));
     CHECK(fabsf(r.curve.pre - (plain.pre + 7.0f)) < 0.01f);
     CHECK(fabsf(r.length - (3.0f * CELL_MM + 6.0f * (r.curve.pre + c.length + c.post))) < 0.01f);
-    CHECK(path_start(&r, &e, &c, CELL_MM, 900.0f, 300.0f, PARAM_ACCEL));
+    CHECK(path_start(&r, &e, &c, CELL_MM, 900.0f, 300.0f, PARAM_ACCEL, PARAM_ACCEL));
     CHECK(fabsf(r.curve.pre - plain.pre) < 0.001f);
     // Never so early that curves in consecutive cells overlap.
     c.pre_k = -40.0f / vref2;
     c.pre_v0 = 0.0f;
-    CHECK(path_start(&r, &e, &c, CELL_MM, 900.0f, CURVE_SLIP_VREF_MM_S, PARAM_ACCEL));
+    CHECK(path_start(&r, &e, &c, CELL_MM, 900.0f, CURVE_SLIP_VREF_MM_S, PARAM_ACCEL, PARAM_ACCEL));
     CHECK(r.curve.pre + r.curve.post > -0.001f);
     // +7 at 480 moves layout E's exit ~20 mm right in the simulator; 300 mm/s untouched.
     const plant_t p = plant_nominal();

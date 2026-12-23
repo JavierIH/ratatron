@@ -126,11 +126,11 @@ static float brake_cap(float next, float v0, float rem, float final, float rate,
 }
 
 uint8_t path_start(path_run_t *r, const run_path_t *path, const curve_t *curve, float cell_mm,
-                   float v_straight, float v_curve, float accel){
+                   float v_straight, float v_curve, float accel, float brake){
     if(!path->cells || turn_at(path, (uint8_t)(path->cells - 1u)) != 0) return 0;
     // After the last curve the path ends at the next cell centre: the curve speed must leave room to brake.
     const float room = curve->post + 0.5f * cell_mm;
-    const float vc = fminf(fminf(v_curve, v_straight), control_sqrt(2.0f * accel * room));
+    const float vc = fminf(fminf(v_curve, v_straight), control_sqrt(2.0f * brake * room));
     r->path = *path;
     r->shape = *curve;
     r->curve = *curve;
@@ -144,6 +144,7 @@ uint8_t path_start(path_run_t *r, const run_path_t *path, const curve_t *curve, 
         length += turn ? r->curve.pre + curve->length + curve->post : cell_mm;
     }
     r->accel = accel;
+    r->brake = brake;
     r->v_straight = v_straight;
     set_curve(r, vc);
     r->length = r->stop_at = length;
@@ -175,15 +176,15 @@ void path_step(path_run_t *r, profile_t *fwd, profile_t *rot, float dt_real){
     r->scale = scale;
     if(scale < r->scale_min) r->scale_min = scale;
     if(!r->done){
-        const float a_dt = r->accel * dt;
+        const float b_dt = r->brake * dt;
         // Speed limit here, braking in time for the next curve and the end.
         const float cap = r->hold ? 0.0f : r->s >= r->curve_start ? r->v_curve : r->v_straight;
-        float next = v0 < cap ? fminf(v0 + a_dt, cap) : fmaxf(v0 - a_dt, cap);
-        if(r->s < r->curve_start) next = brake_cap(next, v0, r->curve_start - r->s, r->v_curve, r->accel, dt);
+        float next = v0 < cap ? fminf(v0 + r->accel * dt, cap) : fmaxf(v0 - b_dt, cap);
+        if(r->s < r->curve_start) next = brake_cap(next, v0, r->curve_start - r->s, r->v_curve, r->brake, dt);
         const float rem = r->stop_at - r->s;
-        next = brake_cap(next, v0, rem, 0.0f, r->accel, dt);
+        next = brake_cap(next, v0, rem, 0.0f, r->brake, dt);
         // The end moved closer (a wall): brake up to twice as hard; never reverse.
-        next = fmaxf(next, fmaxf(v0 - 2.0f * a_dt, 0.0f));
+        next = fmaxf(next, fmaxf(v0 - 2.0f * b_dt, 0.0f));
         const float step = 0.5f * (v0 + next) * dt;
         if(rem <= PATH_DONE_EPS || step >= rem){
             r->s = r->stop_at;
@@ -216,7 +217,7 @@ void path_step(path_run_t *r, profile_t *fwd, profile_t *rot, float dt_real){
     fwd->target = r->stop_at;
     fwd->top = r->v_straight;
     fwd->final = 0.0f;
-    fwd->rate = r->accel;
+    fwd->rate = r->brake;
     fwd->dir = 1;
     fwd->active = !r->done;
     // Angular speed = curvature times forward speed.
