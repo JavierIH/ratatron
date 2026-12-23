@@ -1,4 +1,4 @@
-# Roadmap (2026-11-11)
+# Roadmap (2026-11-11, updated 2026-12-24)
 
 Where the firmware stands after the audit of 11-11 and what to do next,
 in order, to make the robot more robust, the code simpler and the runs
@@ -17,8 +17,12 @@ state of each issue in `ISSUES.md`.
   day (`docs/testing.md`, session of 11-13): the wall-end hold of the
   centring (GitHub issue #1), `IR_DELAY_MS` 22, races that only read the
   map, the audit's A3-A5, the doubtful front, the followers' own map.
-- Sizes: `competition` RAM 52.7 %, flash 82.4 % (11.2 KB free);
-  `practice`/`dev` RAM 84.4 %, flash 91.0 % (5.7 KB free).
+- Races, since 12-23 on the branch `race-speed`, still to run on the robot:
+  they correct their place along the route
+  (`docs/faults/race-position-2026-12-23.md`).
+- Sizes on it: `competition` RAM 48.0 %, flash 86.0 % (8.7 KB free);
+  `practice`/`dev` RAM 79.7 %, flash 95.0 % (3.1 KB free; the knobs of the
+  next session go after it).
 
 ## Rules that hold (do not break them)
 
@@ -96,10 +100,13 @@ remove, each with what decides it:
 2. **The race menu.** Race 2.6 (900/480) was not repeatable (issue 12).
    If it still is not after the wall-end fix, delete it: the menu and
    `app_mode_t` (which keeps old numbers for the telemetry) get shorter.
-3. **Knobs at their neutral value.** `TUNE` has 31 entries. To delete
+3. **Knobs at their neutral value.** `TUNE` had 31 entries. To delete
    once their test is done: `STEER_HOLD` 0 (the old centring) when the
    wall ends pass on the robot. `CURVE_PRE`, `CURVE_POST` deleted 11-16;
    `CURVE_ANGLE` (90) stays: the curve's angle, its TUNE for `CAL CURVE`.
+   Six more came 12-23, to compare on the robot without reflashing (the plan of
+   `docs/testing.md` lists them); they go after that session, with
+   `CURVE_PRE_SLIP`, `CURVE_PRE_V0` and `STEER_CURVE_KEEP_DEG`.
 4. **The flash stress tools** of the `virtual` build (`TUNE STRESS`,
    `REVERSAL`, `HSI`): deleted 11-16 (no hardware change coming; up to
    e6df08a, `docs/faults/oshwdem2026.md` 2.5).
@@ -149,7 +156,17 @@ race is 17.5 s to the goal.
    hold ~937 mm/s (`FAST` 900). Curves: ~480 by the motors, less by the
    grip. `ACCEL` 3000: 5000 slipped. The planner's costs are measured
    (`review.md`, step 2): 2/1 picks the best route in 198 of 200. What
-   would still gain is diagonals, which the user dropped.
+   would still gain is diagonals, which the user dropped. Since 12-23, by
+   what it gives to race 2.6 in simulation:
+   - braking at 3000 and the position rules, -2.2 % (done, to validate);
+   - chains of curves at 480 instead of 400, another -5.5 % (`TUNE
+     CURVE_CHAIN 480`, to try: the reason for 400 was the drift the rules take);
+   - a run-up at 2500 or 3000 instead of 2000, -1.1 or -1.8 % (`TUNE
+     RACE_ACCEL`, if the floor holds it);
+   - wider curves where a straight cell comes before and after (R 100 at 570,
+     the same 40 mm to the post): -1.9 % over 526 routes. Not worth it: they
+     start where the wall ahead just comes within reach, so they lose the rule
+     that puts them in place.
 4. **CPU.** A plan is ~2 ms (1024 pops), `curve_setup()` 2.1 ms at rest,
    SysTick ~265 us a tick while moving, ~325 at worst (emulated chip,
    11-16: `docs/review.md`, question 4 of 10-22); the 424-444 us of
@@ -158,7 +175,8 @@ race is 17.5 s to the goal.
 
 ## Order
 
-1. The robot session (robustness 1): done 11-13.
+1. The robot session (robustness 1): done 11-13. The next one, 12-23's
+   races: the plan of `docs/testing.md`, then merge `race-speed`.
 2. The large maze (robustness 2), then one way to search (simplicity 1)
    and the legs' speed (efficiency 2).
 3. `OPTIM` (efficiency 1): decided 11-13 with the rules, 800 stays.

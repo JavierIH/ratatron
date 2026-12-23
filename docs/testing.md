@@ -6,9 +6,60 @@ the test layouts: docs/mazes.md.
 
 ## Next robot session (plan)
 
-Nothing waits for the robot. Next by `docs/roadmap.md`: the large maze
-(a long stretch), with it the two ways to search compared and the legs
-at 600. Charge the battery first (11-13: `pace=90-95%` at 900).
+The races' position rules (`docs/faults/race-position-2026-12-23.md`), which
+only recordings and the simulator have seen. One flash, one search and 6 or 7
+races. Every command below was rehearsed in this order in the simulator.
+
+Before: branch `race-speed`, `ratatron flash practice` (a saved map survives,
+step 3 erases it), battery charged, wheels and floor clean, layout E
+(`mazes.md`). `ratatron connect &`, then `ratatron send`.
+
+Stop at the first contact, `!!` line, `End: FAILED` or lateral over 20 mm, and
+look at the recording before going on.
+
+1. **Boot.** `STATUS`: no `!!`, stack never used over 3 KB. After the races:
+   SysTick worst under ~460 us (424-444 on 11-13, with the recorder).
+2. **The front reference, without a ruler.** Robot in the start cell, facing
+   north: `CAL STRAIGHT 2 300`, `IR` (F = the mean of FL and FR), `CAL TURN 1`,
+   `IR` (SL), `CAL TURN -1` twice, `IR` (SR). A centred robot reads F - (SL -
+   89), and F - (SR - 76): their mean should be 85-91. If not, `TUNE ALIGN_REF`
+   that mean for the session, and into `FRONT_WALL_REF_MM` after it. Back to
+   the start: `CAL TURN 1`, `CAL TURN 2`, `CAL STRAIGHT 2 300`, `CAL TURN 2`.
+3. **A search.** `ERASE`, `HOME`, `LOG 2`, `MODE 1`, `START`: `End: OK`, ~31
+   actions, `late 0`, the map as drawn, cost 24. The `front aligned` lines go
+   both ways (64 of 65 went backwards before).
+4. **The rules, on and off.** Three races 2.4, the robot each time 15 mm behind
+   the start cell's centre (40 mm from its back to the wall behind, 55 when
+   centred), each with `HOME`, `MODE 2 4`, `CAL RUN`, `START`:
+   - as flashed;
+   - `TUNE FRONT_CURVE 0`;
+   - also `TUNE CARRY 0`, `TUNE STEER_DRIFT 0`, `TUNE CURVE_PRE_SLIP 7`: the
+     races before.
+
+   `ratatron calib` on each recording, the `curve` lines. Expected, simulated:
+
+   | | curve 1 late | lateral after curves 1-6, mm |
+   |---|---|---|
+   | as flashed | 0 mm | 0, +1, 0, +2, 0, -1 |
+   | `FRONT_CURVE 0` | -15 | -14, +2, -2, 0, +3, +1 |
+   | the races before | -15 | -13, +5, -8, +5, -7, -1 |
+
+   Then `RESET`: the rules on again, the map from the flash.
+5. **Speed.** From the centre, with `CAL RUN`: `MODE 2 5`, `MODE 2 6`, then
+   `MODE 2 6` after `TUNE CURVE_CHAIN 480`. To the goal (`t=` in the first
+   `route` line): 3.3, 3.3 and 2.9 s simulated, against 3.43 on 11-17. The
+   `curves:` line under 8 mm rms in each (11.3 the recordings before), the
+   first straight parallel to the walls within 2 deg.
+6. Only if 5 was clean and the battery holds: the last one again with `TUNE
+   RACE_ACCEL 2500`, the first straight still within 2 deg.
+
+Afterwards: commit the logs and recordings. A rule that shows nothing goes, the
+values that won go into `robot_config.h`, and so do the temporary knobs
+(`CARRY`, `FRONT_CURVE`, `STEER_DRIFT`, `ALIGN_REF`, `RACE_ACCEL`,
+`CURVE_CHAIN`, `CURVE_PRE_SLIP`, `CURVE_PRE_V0`) with what only they used.
+
+Then, by `docs/roadmap.md`: the large maze (a long stretch), with it the two
+ways to search compared and the legs at 600.
 
 ## Robot session of 11-17 (results)
 

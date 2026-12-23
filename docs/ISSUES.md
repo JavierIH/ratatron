@@ -6,57 +6,41 @@ commit when done. Details go in the docs it points to, not here.
 
 ## Next session
 
-At the robot (`ratatron flash practice`; everything below is in `develop`):
-- 11-17 done (`docs/testing.md`, `docs/faults/race-slip-2026-11-17.md`):
-  the firmware of 11-17 validated on E (search, 2.4-2.6, arrival check,
-  RAM), the IR at an angle, `connect` + `send` + `monitor`, `CAL LAPS`
-  on F (rolling: ~5 mm in 34 m; the error is slips). Found: at 900 the run-up
-  slipped at `ACCEL` 3000 (5-6.5 deg); the races now at most 2000
-  (`fba2b1f`). Next flash: check it (2.6 on E, the first straight's
-  heading ~0). In the simulator (11-18, `race-slip-2026-11-17.md` 5): the
-  limit costs +3.3 % to the goal (~0.5 s) and fails less (2.6: 68 vs 88
-  of 523). The 2 deg curve clamp: rehearsed with `ratasim --slip`
-  (an encoder heading error), see issue 24.
-- The front IR read ~6 mm short of `FRONT_WALL_REF_MM` (11-18,
-  `docs/faults/front-ir-offset-2026-11-17.md`): the stops end ~4-6 mm
-  before the centre. At the robot: a ruler from the nose to the wall
-  after a front alignment (39 mm if right, ~45 if not); then 94 -> ~88
-  and 92 -> ~86, checking the side phantoms. `calib.txt` is obsolete.
-- Measure for the simulator (issue 24), then write them in
-  ratasim's `ratasim/config.py`: the mass (a scale), the centre of
-  mass along the robot (a knife-edge balance; its height if possible),
-  the skids' gap to the floor (feeler gauge). Then check that race 2.6
-  fails in the simulator as on the robot.
-- `ratatron connect` via rfcomm0 (11-17: the RFCOMM socket, `send` and
-  `monitor` attached at once all work, the monitor's map right).
-- The centring between chained curves and on the short straight after
-  the last one (11-23, merged; simulator only,
-  `docs/faults/chained-curves-2026-11-23.md` 7): flash `practice`, layout
-  E, a search, then 2.4 and 2.5 with `CAL RUN`: `in` (the lateral entering
-  the last straight) against the 11-17 table, the yaw at the goal
-  (`FL - FR` after the front alignment), no contact in the staircase.
+At the robot: the plan of `docs/testing.md` (one flash of `practice` from the
+branch `race-speed`, a search and 6-7 races on E). It covers what waited for a
+flash: the races' position rules (issue 25), the run-up at 2000 (11-17,
+`docs/faults/race-slip-2026-11-17.md`), the centring between chained curves
+(11-23, `docs/faults/chained-curves-2026-11-23.md`) and the front reference,
+94 to 88 (`docs/faults/front-ir-offset-2026-11-17.md`), now without a ruler.
+
+Also at the robot, for the simulator (issue 24), then into ratasim's
+`ratasim/config.py`: the mass (a scale), the centre of mass along the robot (a
+knife-edge balance; its height if possible), the skids' gap to the floor
+(feeler gauge). Then check that race 2.6 fails in the simulator as on the robot.
 
 Without the robot:
-- Simulator, after 11-23 (`docs/faults/chained-curves-2026-11-23.md` 6;
-  12 of 1569 races fail on 528 mazes): first, why a single curve at 400
-  can end 28 mm inside from a centred, parallel entry (`kilkai`, race
-  2.5, the curve into column 14): along-track error at its start or
-  slip; it feeds the 5 failures on open straights. Then the 5 in chains
-  of 4-6 curves. The session's analysis scripts (traced batches, curve
-  gates, contacts, paired times) are local in `temp/sim-analysis/`
-  (README.txt there; not in git): move them into ratasim first.
 - The 3D viewer (`ratasim` with a screen) is untested.
 - The robot's 3D model (11-17): `mechanics/freecad/ratatron.fcstd`, only the
   final parts visible; ratasim's `export_cad.py` exports what is visible in FreeCAD's
   colours (N20s coloured as Pololu's: brass plates, steel gears); the
   sim's skids are the CAD's: race 2.6 on 58 real mazes, the same maps,
   3 failed vs 4 with the old skids (the same 3), 5 wall touches vs 11, same times.
+- The local analysis scripts, `temp/sim-analysis/` (11-23) and `temp/fastsim/`
+  (12-23, the whole firmware in 0.1 s a race), belong in ratasim.
 - The competition gives 7 minutes for the search and the races
   together (the user, 11-13): the OPTIM phase stays as it is.
 - Next by `docs/roadmap.md`: the large maze (issue 11, deferred until a
   long stretch is available), then one way to search and the legs at 600.
 
 ## Open
+
+- Issue 25, where a race loses its position (12-23, branch `race-speed`,
+  `docs/faults/race-position-2026-12-23.md`): on the recordings of the 57 real
+  races, the lateral error after a curve goes from 11.3 to 5.6 mm rms with the
+  new rules (`ratatron rules`, no simulator); simulated, races that reach the
+  goal of 526 real mazes 78 to 99 %, 1-2 % sooner. Not on the robot yet. Next:
+  the plan of `docs/testing.md`, then delete what showed nothing and the knobs,
+  and merge.
 
 - Issue 22, review of 10-22 and audit of 11-11 (`docs/review.md`, last
   two sections). The audit (A1-A6, the doubtful front) is validated on
@@ -122,10 +106,12 @@ Without the robot:
   the centring also over the chained curves' first and last 8 mm, no fade
   before a chained curve, and only aligning (no P) on a final straight
   shorter than a cell: 528 mazes, races failed 5.4 -> 0.8 %, contacts 142
-  -> 18, the same times; `--slip 6` 14.3 -> 2.6 %. Left: chains of 4-6
-  curves (5 failures) and open straights after a curve (5: ~2 deg of
-  exit yaw, dead reckoning into a post); next, why a single curve at 400
-  can end 28 mm inside (`kilkai`).
+  -> 18, the same times; `--slip 6` 14.3 -> 2.6 %. The rest, `kilkai`
+  included: issue 25. From its recordings, for the sim's model: the front
+  pair reads short past 150 mm (-0.3 mm at 145, -6 at 175, -12 at 195, -17 at
+  215, `docs/measurements.md`), real curves turn less than the encoders say
+  (1.7 deg at 480; the sim's 0.0-0.1) and do not slide outwards.
+
 ## Closed
 
 - 2026-11-17 RAM savings (`ram-savings`, merged into develop): 1.1 KB
