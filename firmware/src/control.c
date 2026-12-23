@@ -197,13 +197,14 @@ void steer_keep(steer_t *s, const steer_config_t *k, float expected){
         const float per_mm = 57.29578f / (k->exit_lever_mm + s->first_at);
         steer_learn(s, s->kept + (s->first - s->expected) * per_mm, k->exit_mm * per_mm);
     }
-    if(s->run > 0.0f){              // along the corridor: the mean offset plus the way the robot still moved sideways
-        const float per_mm = 57.29578f / s->run;
-        steer_learn(s, s->turned / s->run + (s->error - s->first) * per_mm, k->noise_mm * per_mm);
+    if(s->read > 0.0f){             // along the corridor: the mean offset plus the way the robot still moved sideways...
+        steer_learn(s, (s->turned + (s->error - s->first) * 57.29578f) / s->run,
+                    k->noise_mm * 57.29578f / s->read);     // ...as good as the walls read (two posts say nothing)
     }
     s->curved = 1;
     s->expected = expected;
-    s->kept = s->parallel + clampf(s->heading - s->parallel, -k->keep_deg, k->keep_deg);
+    // Parallel to the walls: the correction under way was for the corridor left behind (path_carry() takes what is left).
+    s->kept = k->drift_deg > 0.0f ? s->parallel : clampf(s->heading, -k->keep_deg, k->keep_deg);
 }
 
 float steer_hold(steer_t *s, const steer_config_t *k, float dt){
@@ -220,7 +221,7 @@ void steer_restart(steer_t *s){
     s->wall = STEER_WALL_NONE;
     s->valid = 0;
     s->fresh = 1;
-    s->gone = s->swept = s->run = s->turned = 0.0f;
+    s->gone = s->swept = s->run = s->turned = s->read = 0.0f;
     s->seen = 0;
 }
 
@@ -268,7 +269,8 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
     const float error = s->sum / (float)n;
     s->heading += gain * (k->kp * error * dt + k->kd * (error - s->error));    // > 0: to the right
     s->error = error;
-    if(!s->seen){
+    if(s->seen) s->read += ds;
+    else{
         s->seen = 1;
         s->first = error;
         s->first_at = s->gone;

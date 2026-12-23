@@ -2003,7 +2003,7 @@ static void test_path_steer(void){
 }
 
 // The heading offset that runs parallel to the walls (the encoders' heading drifts from curve to curve): learned on a
-// straight, kept by the curves; a correction under way is dropped into the curve, at the centring's own pace.
+// straight, kept by the curves; the correction under way is dropped into the curve, at the centring's own pace.
 static void test_steer_drift(void){
     steer_config_t k = {
         .kp = PARAM_KP, .kd = PARAM_KD, .track_mm = SIDE_WALL_TRACK_MM, .center_l_mm = 84.0f, .center_r_mm = 84.0f,
@@ -2024,7 +2024,7 @@ static void test_steer_drift(void){
         }
         steer_keep(&s, &k, 0.0f);
         CHECK(fabsf(s.parallel - (learning ? 5.0f : 0.0f)) < 0.7f);
-        CHECK(fabsf(s.kept - s.parallel) < STEER_CURVE_KEEP_DEG + 0.001f);
+        CHECK(fabsf(s.kept - (learning ? s.parallel : STEER_CURVE_KEEP_DEG)) < 0.001f);
     }
     // A corridor a few mm long says little of it, one without walls nothing: the next curve keeps the same.
     const float learned = s.parallel;
@@ -2057,7 +2057,7 @@ static void test_steer_drift(void){
     s.heading = s.parallel - 15.0f;
     steer_keep(&s, &k, 0.0f);
     const float from = s.heading, step = k.kp * k.error_max_mm * dt;
-    CHECK(fabsf(s.kept - (s.parallel - STEER_CURVE_KEEP_DEG)) < 0.001f);
+    CHECK(s.kept == s.parallel);
     CHECK(fabsf(steer_hold(&s, &k, dt) - (from + step)) < 0.001f);
     for(int i = 0; i < 200; i++) steer_hold(&s, &k, dt);
     CHECK(s.heading == s.kept);
