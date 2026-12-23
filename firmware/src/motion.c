@@ -633,6 +633,8 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
                   (int)ir_mm(IR_SR), sides);
         }
         if(run.scale_min < 0.995f) print(" pace=%d%%", (int)(100.0f * run.scale_min + 0.5f));
+        // By the walls (mm read), deg the robot really pointed to the right of its encoders: what the turn before missed by.
+        if(steer.read > 0.0f) print(" yaw=%s/%dmm", format_fixed2(dist, sizeof(dist), -steer_parallel(&steer)), (int)steer.read);
         print_errors(&g);
     }
     calib_path_end(move_result_name(result));

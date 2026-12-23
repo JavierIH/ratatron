@@ -191,16 +191,18 @@ static void steer_learn(steer_t *s, float seen, float noise){
     s->spread *= 1.0f - gain;
 }
 
+float steer_parallel(const steer_t *s){     // the mean one, plus the way the robot still moved sideways
+    return s->read > 0.0f ? (s->turned + (s->error - s->first) * 57.29578f) / s->run : 0.0f;
+}
+
 void steer_keep(steer_t *s, const steer_config_t *k, float expected){
     s->spread += k->drift_deg * k->drift_deg;
     if(s->seen && s->curved){       // off the line after the curve: its heading was wrong, and so up to the first reading
         const float per_mm = 57.29578f / (k->exit_lever_mm + s->first_at);
         steer_learn(s, s->kept + (s->first - s->expected) * per_mm, k->exit_mm * per_mm);
     }
-    if(s->read > 0.0f){             // along the corridor: the mean offset plus the way the robot still moved sideways...
-        steer_learn(s, (s->turned + (s->error - s->first) * 57.29578f) / s->run,
-                    k->noise_mm * 57.29578f / s->read);     // ...as good as the walls read (two posts say nothing)
-    }
+    // Along the corridor, as good as the walls read (two posts say nothing).
+    if(s->read > 0.0f) steer_learn(s, steer_parallel(s), k->noise_mm * 57.29578f / s->read);
     s->curved = 1;
     s->expected = expected;
     // Parallel to the walls: the correction under way was for the corridor left behind (path_carry() takes what is left).

@@ -27,7 +27,9 @@ look at the recording before going on.
    the start: `CAL TURN 1`, `CAL TURN 2`, `CAL STRAIGHT 2 300`, `CAL TURN 2`.
 3. **A search.** `ERASE`, `HOME`, `LOG 2`, `MODE 1`, `START`: `End: OK`, ~31
    actions, `late 0`, the map as drawn, cost 24. The `front aligned` lines go
-   both ways (64 of 65 went backwards before).
+   both ways (64 of 65 went backwards before). Keep the log: the `yaw=` of each
+   leg is what the turn before missed by, never measured in a search. Expected:
+   1-2 deg either way, and the mean of right turns less left ones under 1.
 4. **The rules, on and off.** Three races 2.4, the robot each time 15 mm behind
    the start cell's centre (40 mm from its back to the wall behind, 55 when
    centred), each with `HOME`, `MODE 2 4`, `CAL RUN`, `START`:

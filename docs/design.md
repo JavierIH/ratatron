@@ -155,7 +155,10 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   between the two directions and cancels in the average), never from one
   run. `TUNE CURVE_R|CURVE_RAMP` change the
   shape and refuse shapes that do not fit a cell. `LOG 2` prints each route
-  as `route N cells, C curves: end=... v=vmax/vcurve`.
+  as `route N cells, C curves: end=... v=vmax/vcurve`. It ends, as in every
+  move forward, with `yaw=D/Mmm`: by M mm of side walls in its last corridor,
+  the robot points D deg more to the right than its encoders say. After a turn
+  in place that is what the turn missed by (0.7-1.1 deg of error in it).
 - Curve slip: moving, the wheels slip sideways and a curve turns less than
   the encoders say, the more the faster. Layout C's staircase (1R1L1R2, net
   one curve) at 478 mm/s, heading the centring had to hold on the last

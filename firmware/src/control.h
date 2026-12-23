@@ -125,6 +125,8 @@ typedef struct {
 void steer_reset(steer_t *s);
 // A new corridor (after a curve): forget the readings, keep the heading offset.
 void steer_restart(steer_t *s);
+// Heading offset that ran parallel to the walls of this corridor so far, deg (0: none read).
+float steer_parallel(const steer_t *s);
 // Into a curve: go on parallel to the walls, as the corridor just left says (the encoders' heading drifts from curve to
 // curve). `expected`: lateral error (mm) this curve will leave, as far as the path knows.
 void steer_keep(steer_t *s, const steer_config_t *k, float expected);
