@@ -105,7 +105,16 @@ centred after the turn is measured in every `CAL TURN +-1` facing a wall:
   or SR 76. Then a search: few "front aligned" lines, no phantom side walls
   (the side beams leave the cell by the post when the robot stands too far
   forward; AGENTS.md, hardware).
-- If the stops still end short, `TUNE FRONT_REF 89` moves them ~3 mm on.
+- Simulated searches (526 real mazes, 8 robots each, a centred robot reading 88
+  or 85, turns in place that miss by 1.5 deg sd): 79 of 8416 fail, 98 with
+  the reference at 94, no real difference; the robot runs 1.3 mm rms off the
+  line instead of 1.5-2.0. Nearly all fail in stretches of 5 or more cells
+  without a side wall after a turn.
+- `FRONT_TRACK_REF_MM` stays at 92: 143 real stops since 10-08 read 90 (median,
+  quartiles 88-92), so 35 % of them need an alignment to 88 (60 % to 94). Aimed
+  at 90 (`TUNE FRONT_REF 90`) it would be 18 %, with as many failed searches
+  (97). In the simulator, where the stops read the 92 they aim at and all are
+  aligned, that is 4 % of the search's time, which the competition does not count.
 - ratasim takes its sensor offsets from these constants: its readings move
   with them, so it cannot judge this change.
 - FR's scale: refit both front cubics from a ruler-measured approach,

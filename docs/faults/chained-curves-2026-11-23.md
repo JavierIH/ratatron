@@ -135,9 +135,14 @@ the maps of one search with this firmware; the races of develop with
 - 2 returns that start from a bad arrival (`portugal-2017-final-expert`:
   at the goal 34 mm off and 9 deg; `japan2013ef`).
 
+Since 12-23 (`race-position-2026-12-23.md`): where these errors come from, in
+the real recordings, and the rules that take most of them; `kilkai`'s curve in
+its section 6.
+
 ## 7. Next, at the robot
 
 Layout E (`docs/mazes.md`), the staircase of six curves where 2.4 hit the
 inner post on 11-17 (`race-slip-2026-11-17.md`): races 2.4 and 2.5 with
 `CAL RUN`, the lateral entering the last straight (`in`) against that table,
 and the yaw at the goal (`FL - FR` after the front alignment).
+Now part of the plan in `docs/testing.md`.

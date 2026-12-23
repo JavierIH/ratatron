@@ -107,6 +107,9 @@ The numbers behind the constants that docs/design.md does not already give
   between 2000 and 3000 and goes once found. Time over 600 routes of random
   mazes (host): braking at 3000 -1.5 % (2.4 17.34 -> 17.07 s, 2.5 13.98 ->
   13.76, 2.6 13.34 -> 13.14); a run-up at 2500 another -1.1 %, at 3000 -1.8 %.
+  The limit holds out of the curves too: on the last straight of layout E
+  (11-17) the heading against the walls drifted 4.8 deg per 100 mm speeding up
+  at 3000 (4 races, se 0.65) and 2.8 at 2000 (2, se 0.85).
 - The lateral error carried past a curve (`TUNE CARRY` 1, 0 = as before
   12-23; from recordings, still to validate on the robot): after a curve's
   90 deg what was left or right of the line is behind or ahead on it, and
@@ -169,8 +172,8 @@ The numbers behind the constants that docs/design.md does not already give
   by 1.9.
 - `CURVE_CHAIN_SPEED` 400 is from before the carry and the drift: with them,
   chains at 480 (`TUNE CURVE_CHAIN 480`, to try on the robot) finish as often
-  in simulation (526 real mazes, 3 robots each: 98.4 % there and back, 98.9 %
-  at 400) and take 5 % off race 2.6 (16.55 -> 15.71 s). On the recordings, what
+  in simulation (526 real mazes, 3 robots each: 98.5 % there and back, 98.8 %
+  at 400) and take 5.5 % off race 2.6 (16.37 -> 15.45 s). On the recordings, what
   the rules leave after a real curve scatters 5.4 mm (sd) at 480, 4.5 at 300 and
   at 400.
 - Curves at 400 mm/s: 2.3 m/s^2 sideways (braking at 5 slipped, 3 was near
