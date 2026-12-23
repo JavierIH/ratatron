@@ -139,14 +139,32 @@ back:
 | turns in place that miss by 1.5 deg, sd (526 mazes) | 58.6 | 98.7 |
 | battery at 85 % | 60.9 | 98.6 |
 | walls 3 mm off | 61.8 | 98.0 |
+| the floor turns it at random (joints), sd 2 deg every 720 mm | 28.0 | 95.2 |
+| the same, 4 deg / 3 deg every 360 mm | 8.9 / 6.7 | 84.0 / 84.6 |
+
+**ratasim** (MuJoCo, the front pair as the robot's, races 2.4 to 2.6 one after
+the other, each maze until its first failure). Failed on the way to the goal +
+on the way back:
+
+| | develop | this | time to the goal, 2.4 / 2.5 / 2.6 |
+|---|---|---|---|
+| 523 mazes | 10 + 4 of 1557 | 0 + 4 of 1567 | -1.7 / -2.8 / -2.9 % |
+| 105, wheels that slip more (`--slip 6`) | 6 + 1 of 304 | 2 + 1 of 313 | -1.8 / -2.8 / -3.0 % |
 
 ## 5. Tried and dropped
 
-- Going parallel to the walls when they end on a straight, as the curves do,
-  or finishing the correction by dead reckoning first: 17 to 30 failed searches
-  of 1052, against 10 holding the heading it had. After a turn in place the
-  walls end 30-60 mm later, which tell the heading within 4.7 deg only, and in
-  the short gaps, the usual ones, the correction under way is worth keeping.
+- Where the walls end on a straight: going parallel to them, as the curves do,
+  or finishing the correction by dead reckoning, 17 to 30 failed searches of
+  1052 against 10 holding the heading it had. The same with what the walls said
+  weighed by how far they read: 5 of 526 against 2, the races equal (98.0 and
+  98.1 % there and back). In the short gaps, the usual ones, the correction under
+  way is worth keeping.
+- The corridor's heading from its last mm instead of all of it (the robot turns
+  as it speeds up, at the start): on the recordings 5.8 mm with the last 200, 6.1
+  with 100, against 5.6.
+- Taking off the turn at the goal what the walls say the robot is turned there
+  (0.8 deg sd, known within 0.5), or only aligning in a route's last cell: the
+  same ways back (98.6 to 98.9 %, against 98.3 to 98.8 %).
 - A larger doubt about the first heading (the robot is placed by hand): 5.62 to
   5.55 mm on the recordings, not worth a constant.
 - `RACE_ACCEL` 3000 out of the curves, 2000 only from rest: the heading drifts
@@ -158,9 +176,12 @@ back:
 
 ## 6. What remains
 
-About 1 %, simulated, in races and searches alike: stretches of 5-15 cells
-without a side wall (`kilkai`, `killer`, `namae`, `taiwan2011f`, `japan2000`...),
-where a degree is 17 mm a metre and nothing can be read. Only the posts could
+About 1 %, simulated, in races and searches alike; of the races, two thirds on
+the way back. Of 35 of those traced, 15 crash 5.5 to 12.5 cells after the last
+side wall, 8 where the walls ended while the robot was still turned by a
+correction, the rest in a curve or just after it. The long stretches without a
+side wall (`kilkai`, `killer`, `namae`, `taiwan2011f`, `japan2000`...) are the
+limit: a degree is 17 mm a metre and nothing can be read. Only the posts could
 help, and that is out (the user's call).
 
 The curve of `kilkai` that ended 28 mm inside (`chained-curves-2026-11-23.md`,
