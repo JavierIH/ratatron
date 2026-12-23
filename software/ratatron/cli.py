@@ -4,6 +4,7 @@
     ratatron send CMD ...       commands through the shared link, and the answers
     ratatron monitor            the live maze monitor and console
     ratatron calib CSV ...      reports from calibration recordings
+    ratatron rules [CSV ...]    the races' position rules on the robot's own recordings
     ratatron cycles ELF         the planner's cost on an emulated Cortex-M3
     ratatron dashboard          the diag_test firmware's panel
     ratatron flash ENV          build and flash the robot (competition, practice, dev, virtual)
@@ -25,6 +26,7 @@ COMMANDS = {
     'send': 'ratatron.link.send',
     'monitor': 'ratatron.monitor.monitor',
     'calib': 'ratatron.calib.analyze',
+    'rules': 'ratatron.calib.rules',
     'cycles': 'ratatron.calib.plan_cycles',
     'dashboard': 'ratatron.dashboard',
 }

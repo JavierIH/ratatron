@@ -9,6 +9,7 @@ tools run from this repository). `ratatron COMMAND -h` lists each one's options.
 | `ratatron send [-w REGEX] [-t S] CMD ...` | console commands through the shared link, and the answers |
 | `ratatron monitor` | the live maze monitor and console (below) |
 | `ratatron calib CSV ...` | reports and suggested constants from calibration recordings ([usage.md](usage.md)) |
+| `ratatron rules [CSV ...]` | the races' position rules (`path.c`, `control.c`) on the robot's own `CAL RUN` races, no simulator: mm off the line after each curve, as recorded and with each rule on and off |
 | `ratatron cycles ELF [maze]` | the planner's cost on an emulated Cortex-M3 (`pip install -e "software[cycles]"`) |
 | `ratatron dashboard` | the `diag_test` firmware's LED, IR and encoder panel |
 | `ratatron flash ENV` | builds and flashes `competition`, `practice`, `dev` or `virtual` |

@@ -30,5 +30,10 @@ $(BUILD)/host_tests_q16: $(FIRMWARE) $(HOST) sim.h control_sim.h $(wildcard $(SR
 small-queue: $(BUILD)/host_tests_q16
 	./$(BUILD)/host_tests_q16
 
+# The races' rules on the robot's own recordings (ratatron rules).
+$(BUILD)/replay: $(SRC_DIR)/control.c $(SRC_DIR)/path.c replay.c $(wildcard $(SRC_DIR)/*.h)
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(SRC_DIR)/control.c $(SRC_DIR)/path.c replay.c -lm
+
 clean:
 	rm -rf $(BUILD)

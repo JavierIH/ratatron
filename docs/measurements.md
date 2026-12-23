@@ -141,10 +141,38 @@ The numbers behind the constants that docs/design.md does not already give
   (1 mm per degree of yaw): each side against the encoders' heading over 460
   wall stretches, races and `CAL STRAIGHT`, 0.85-1.12 mm/deg at 300-900 mm/s
   with the readings 20-24 ms late (the fronts' 22; 0-8 on in-place turns).
+- The three rules on the recordings alone, no simulator (`ratatron rules`,
+  12-23): the firmware's `path.c` and `control.c` read what the robot read in
+  its 57 races recorded without them, and what they would have changed at each
+  curve (1 mm of start is 1 mm of lateral, 1 deg ~2.6 mm) is taken off what the
+  side walls showed after it. Off the line after a curve, mm rms (curves over 15
+  mm, of 215): as recorded 11.3 (43), every rule 5.6 (3), without the wall ahead
+  7.8 (8), the carry 7.5 (12), the heading drift 7.2 (6). It confirms the
+  constants, each at or beside its best: `STEER_DRIFT_DEG` 0.5 6.3, 1 5.6, 1.5
+  5.6, 2 5.7; `STEER_NOISE_MM` 1 5.6, 2 5.6, 3 5.8; `STEER_EXIT_MM` 3.5 5.7, 5
+  5.6, 7 5.7, 10 5.8; `CARRY` 0.6 6.1, 0.8 5.8, 1 5.6, 1.2 5.7;
+  `CURVE_FRONT_MAX_MM` 15 5.5, 40 5.6, 60 5.7. And it changed two things:
+  - A curve goes parallel to the walls and drops the correction under way: it
+    kept up to 2 deg of it, which were for the corridor left behind and put the
+    robot off in the next one (0 5.6 mm, 0.5 5.9, 1 6.2, 2 6.7).
+  - `CURVE_PRE_SLIP_MM` 0 (7 since 09-27): a curve made to start x mm later ends
+    0.94 x - 0.7 mm outside, so it corrected nothing. It had been fitted to the
+    last straight of layout E, where it hid the drift and the carry of that
+    staircase (`design.md`). Without it the real curves end 0 mm off at 300
+    and 400 and 2-3 inside at 480; with it, 3-7 outside. Goes with
+    `CURVE_PRE_V0_MM_S` once the robot confirms it (`TUNE CURVE_PRE_SLIP 7`: as
+    before).
+- A corridor's heading is trusted by the mm of wall read, not by the distance
+  between its first and last readings: in the `CAL STRAIGHT` and `CAL LAPS`
+  recordings, a side seen for less than 45 mm (88 times: posts, edges) was off by
+  6.7 mm (median; 36 over 10 mm), at the end of one seen for 90 mm or more (346)
+  by 1.9.
 - `CURVE_CHAIN_SPEED` 400 is from before the carry and the drift: with them,
   chains at 480 (`TUNE CURVE_CHAIN 480`, to try on the robot) finish as often
   in simulation (526 real mazes, 3 robots each: 98.4 % there and back, 98.9 %
-  at 400) and take 5 % off race 2.6 (16.55 -> 15.71 s).
+  at 400) and take 5 % off race 2.6 (16.55 -> 15.71 s). On the recordings, what
+  the rules leave after a real curve scatters 5.4 mm (sd) at 480, 4.5 at 300 and
+  at 400.
 - Curves at 400 mm/s: 2.3 m/s^2 sideways (braking at 5 slipped, 3 was near
   the grip limit), 4400 deg/s^2 at the ramps (in-place turns use 5000),
   outer wheel at 560 mm/s. The robot follows the reference a few ms late,
