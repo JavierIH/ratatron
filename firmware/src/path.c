@@ -278,7 +278,9 @@ void path_front(path_run_t *r, float ir_at, float mm, float ref, float max_off){
        || mm > FRONT_FAR_MAX_MM) return;
     const float ahead = mm + fmaxf(mm - FRONT_FAR_MM, 0.0f) * FRONT_FAR_GAIN - ref;     // to the centre of its cell
     const float off = ir_at + ahead - path_straight_end(r);
-    if(fabsf(off) < max_off) path_shift(r, off / (float)++r->front_n);
+    if(fabsf(off) >= max_off) return;
+    if(r->front_n < UINT16_MAX) r->front_n++;       // a PAUSE here reads on for minutes
+    path_shift(r, off / (float)r->front_n);
 }
 
 path_steer_t path_steer(const path_run_t *r, float at, float ir_at){

@@ -2133,6 +2133,9 @@ static void test_path_front(void){
     path_front(&r, centre - 130.0f, FRONT_FAR_MAX_MM + 1.0f, at_rest, off);
     path_front(&r, centre - 60.0f, at_rest + 50.0f, at_rest, 0.0f);
     CHECK(fabsf(r.curve_start - start) < 0.1f && r.front_n == 1);
+    // A PAUSE in front of it reads the same wall for minutes.
+    for(uint32_t ms = 0; ms < 140000u; ms++) path_front(&r, centre - 91.5f, 171.9f, 88.0f, off);
+    CHECK(fabsf(r.curve_start - start) < 0.1f);
     // In the curve and past the last one, never.
     while(r.s < start + 10.0f) path_step(&r, &f, &o, CONTROL_DT_S);
     const float now = r.curve_start;
