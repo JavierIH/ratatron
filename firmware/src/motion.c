@@ -132,6 +132,7 @@ static float carry = 1.0f;                      // share of the lateral error be
 static float front_curve = CURVE_FRONT_MAX_MM;  // mm
 static float late_margin = SEARCH_LATE_MARGIN_MM;   // mm
 static float settle_mm = SETTLE_MM, settle_deg = SETTLE_DEG;
+static float curve_chain = CURVE_CHAIN_SPEED;   // mm/s
 static float curve_radius = CURVE_RADIUS_MM, curve_ramp = CURVE_RAMP_MM, curve_angle = CURVE_ANGLE_DEG;
 static float curve_slip = CURVE_SLIP_DEG;   // deg more at CURVE_SLIP_VREF_MM_S
 static float curve_pre_slip = CURVE_PRE_SLIP_MM;    // mm more `pre` at CURVE_SLIP_VREF_MM_S...
@@ -384,7 +385,7 @@ static uint8_t curve_from_tuning(curve_t *c){
     c->pre_k = curve_pre_slip / (CURVE_SLIP_VREF_MM_S * CURVE_SLIP_VREF_MM_S - curve_pre_v0 * curve_pre_v0);
     c->pre_v0 = curve_pre_v0;
     c->chain_min = CURVE_CHAIN_MIN;
-    c->chain_v = CURVE_CHAIN_SPEED;
+    c->chain_v = curve_chain;
     return 1;
 }
 
@@ -852,6 +853,7 @@ static const tunable_t TUNABLES[] = {
     {"CURVE_SLIP", &curve_slip, 0.0f, 8.0f, 2},
     {"CURVE_PRE_SLIP", &curve_pre_slip, -20.0f, 20.0f, 1},
     {"CURVE_PRE_V0", &curve_pre_v0, 0.0f, 400.0f, 0},
+    {"CURVE_CHAIN", &curve_chain, 300.0f, 480.0f, 0},
     {"MOTOR_SCALE", &motor_scale, 0.5f, 1.0f, 2},
 };
 

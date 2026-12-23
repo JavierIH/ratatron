@@ -110,7 +110,7 @@
 #define CURVE_PRE_SLIP_MM       7.0f    // mm more `pre` at VREF, as v^2 - V0^2: the sideways slip (layout E)
 #define CURVE_PRE_V0_MM_S       300.0f  // ...from this speed up
 #define CURVE_CHAIN_MIN         3       // curves in consecutive cells (a staircase): their sideways slips add up, nothing centres...
-#define CURVE_CHAIN_SPEED       400.0f  // ...so at most this, mm/s (simulator: 480 crashed a 12-curve staircase, 400 kept 25 mm)
+#define CURVE_CHAIN_SPEED       400.0f  // ...so at most this, mm/s (simulator: 480 crashed a 12-curve staircase; not since 12-23, to try: TUNE CURVE_CHAIN)
 #define CURVE_PWM_SHARE         0.9f    // PWM share the outer wheel may ask in a curve: caps it at ~480 mm/s
 #define CURVE_FRONT_MAX_MM      40.0f   // a curve starts by the wall ahead of it, if that is this near where the path has it (0: never)...
 #define CURVE_FRONT_EDGE_MM     15.0f   // ...read from this far before the previous curve's end on (3 deg off the axis there)

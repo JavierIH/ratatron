@@ -141,6 +141,10 @@ The numbers behind the constants that docs/design.md does not already give
   (1 mm per degree of yaw): each side against the encoders' heading over 460
   wall stretches, races and `CAL STRAIGHT`, 0.85-1.12 mm/deg at 300-900 mm/s
   with the readings 20-24 ms late (the fronts' 22; 0-8 on in-place turns).
+- `CURVE_CHAIN_SPEED` 400 is from before the carry and the drift: with them,
+  chains at 480 (`TUNE CURVE_CHAIN 480`, to try on the robot) finish as often
+  in simulation (526 real mazes, 3 robots each: 98.4 % there and back, 98.9 %
+  at 400) and take 5 % off race 2.6 (16.55 -> 15.71 s).
 - Curves at 400 mm/s: 2.3 m/s^2 sideways (braking at 5 slipped, 3 was near
   the grip limit), 4400 deg/s^2 at the ramps (in-place turns use 5000),
   outer wheel at 560 mm/s. The robot follows the reference a few ms late,
