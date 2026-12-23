@@ -1948,6 +1948,94 @@ static void test_curve_pre_slip(void){
     CHECK(!fast.stall_ms && fast.cross_err_max < 3.0f && fast.end_err < 5.0f);
 }
 
+// A race speeds up at `accel` and slows down at `brake`, before the curves and at the end, and still ends on its centre.
+static void test_path_brake(void){
+    static const int8_t turns[7] = {0, 0, 0, 1, 0, 0, 0};
+    const run_path_t path = {turns, 7};
+    const curve_t c = default_curve();
+    path_run_t r, even;
+    profile_t f, o;
+    profile_reset(&f);
+    profile_reset(&o);
+    CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    float up = 0.0f, down = 0.0f, v_in = 0.0f;
+    int steps = 0;
+    while(!r.done && steps < 20000){
+        path_step(&r, &f, &o, CONTROL_DT_S);
+        steps++;
+        if(r.done) break;       // the last step drops the last mm/s at once
+        up = fmaxf(up, f.accel);
+        down = fmaxf(down, -f.accel);
+        if(r.s > r.curve_start && v_in == 0.0f) v_in = r.v;
+    }
+    CHECK(r.done && fabsf(r.s - r.length) < 0.01f);
+    CHECK(up > 0.95f * RACE_ACCEL_MM_S2 && up < 1.01f * RACE_ACCEL_MM_S2);
+    CHECK(down > 0.95f * PARAM_ACCEL && down < 1.01f * PARAM_ACCEL);
+    CHECK(fabsf(v_in - 400.0f) <= PARAM_ACCEL * CONTROL_DT_S);      // braked in time for the curve, within a step
+    CHECK(path_start(&even, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, RACE_ACCEL_MM_S2));
+    CHECK(walk_reference(&even, 20000).steps > steps);
+}
+
+// When the centring reads the walls, fades, holds or only aligns, along a path (docs/design.md, centring).
+static void test_path_steer(void){
+    static const int8_t turns[7] = {0, 1, -1, 0, 0, 1, 0};     // a chain of two, two cells straight, a curve, the end
+    const run_path_t path = {turns, 7};
+    const curve_t c = default_curve();
+    path_run_t r;
+    profile_t f, o;
+    CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    path_steer_t p = path_steer(&r, 0.0f, 0.0f);
+    CHECK(!p.hold && !p.align && p.gain == 1.0f);
+    while(r.curves < 3 && !r.done){
+        path_step(&r, &f, &o, CONTROL_DT_S);
+        p = path_steer(&r, r.s, r.s);       // a robot on its reference, no IR delay
+        const float in = r.s - r.curve_start, since = r.s - r.last_curve_end;
+        const uint8_t window = in < STEER_CURVE_EDGE_MM && since >= -STEER_CURVE_EDGE_MM;
+        CHECK_EQ(p.hold, !window);
+        CHECK(!p.align || r.curves == 3);
+        // Fading before the first curve and the third; not between the two of the chain.
+        if(r.curves == 1) CHECK(p.gain == 1.0f);
+        else if(r.curves < 3 && !p.hold) CHECK(fabsf(p.gain - fminf(fmaxf(-in, 0.0f) / STEER_FADE_MM, 1.0f)) < 0.01f);
+    }
+    CHECK(path_steer(&r, r.s, r.s).align);                      // half a cell left: only parallel to the walls
+    CHECK(path_steer(&r, r.s, r.s - 20.0f).hold);               // the IR still in the curve
+    CHECK(path_steer(&r, r.stop_at, r.s).gain == 0.0f);
+    // A curve keeps only what can be drift.
+    steer_t s;
+    steer_reset(&s);
+    s.heading = -7.0f;
+    steer_keep(&s, STEER_CURVE_KEEP_DEG);
+    CHECK(s.heading == -STEER_CURVE_KEEP_DEG);
+    s.heading = 1.0f;
+    steer_keep(&s, STEER_CURVE_KEEP_DEG);
+    CHECK(s.heading == 1.0f);
+}
+
+// A staircase of ten curves, crooked and off-centre at the start, slipping more than the path allows for: the
+// centring in the few mm between the curves keeps the error from adding up.
+static void test_chain_centring(void){
+    static const int8_t stairs[14] = {0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 0, 0};
+    const run_path_t path = {stairs, 14};
+    curve_t c = default_curve();
+    c.slip_k = CURVE_SLIP_DEG / (CURVE_SLIP_VREF_MM_S * CURVE_SLIP_VREF_MM_S);
+    float walls = 0.0f, bare = 0.0f;
+    for(uint32_t seed = 1; seed <= 8; seed++){
+        plant_t p = plant_nominal();
+        p.seed = seed;
+        p.y0 = seed & 1u ? 6.0f : -6.0f;
+        p.yaw0 = seed & 2u ? 2.0f : -2.0f;
+        p.curve_slip = CURVE_SLIP_DEG + 1.0f;
+        p.gain_l = seed & 4u ? 1.03f : 0.97f;
+        const path_result_t w = sim_path_walls(&p, &path, &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL, PARAM_KP, PARAM_KD);
+        CHECK(!w.stall_ms);
+        walls = fmaxf(walls, w.cross_err_max);
+        bare = fmaxf(bare, sim_path(&p, &path, &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL).cross_err_max);
+    }
+    if(!(walls < 20.0f && walls < bare / 2.0f)) printf("  chain: off the path %.1f mm, %.1f without walls\n", (double)walls, (double)bare);
+    CHECK(walls < 20.0f);       // 40 to the inner post
+    CHECK(walls < bare / 2.0f);
+}
+
 // Curves between walls, the centring as motion.c runs it (blind in each curve, a new corridor after): from a
 // disturbed start it keeps the robot on the path, from a centred one it costs little.
 static void test_path_centring(void){
@@ -2338,6 +2426,9 @@ int main(int argc, char **argv){
     test_curve_slip();
     test_curve_pre_slip();
     test_curve_chain();
+    test_path_brake();
+    test_path_steer();
+    test_chain_centring();
     test_path_centring();
 
     printf("%d checks, %d failures\n", checks, failures);
