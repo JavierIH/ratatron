@@ -6,10 +6,11 @@ the test layouts: docs/mazes.md.
 
 ## Next robot session (plan)
 
-The races' position rules (`docs/faults/race-position-2026-12-23.md`), which
-only recordings and the simulator have seen. One flash, one search and 6 or 7
-races. Every command below was rehearsed in this order in the simulator (but
-the `RESET`: its chip does not reboot).
+The races' position rules and the posts (`docs/faults/race-position-2026-12-23.md`),
+which only recordings and the simulator have seen. One flash; on layout E a
+search and 6 or 7 races; then three walls out (layout J) for three straights, a
+search and a race. Every command below was rehearsed in this order in the
+simulator (but the `RESET`: its chip does not reboot).
 
 Before: branch `race-speed`, `ratatron flash practice` (a saved map survives,
 step 2 erases it), battery charged, wheels and floor clean, layout E
@@ -19,18 +20,17 @@ Stop at the first contact, `!!` line, `End: FAILED` or lateral over 20 mm, and
 look at the recording before going on.
 
 1. **Boot.** `STATUS`: no `!!`, stack never used over 3 KB. After the races:
-   SysTick worst under ~470 us (424-444 on 11-13, with the recorder; taking the
-   light off adds ~10 by its operations, not measured).
+   SysTick worst under ~500 us (424-444 on 11-13, with the recorder; the rules,
+   the light and the posts add 52 on the emulated chip).
 2. **A search.** `ERASE`, `HOME`, `LOG 2`, `MODE 1`, `START`: `End: OK`, ~31
    actions, `late 0`, the map as drawn, cost 24. The `front aligned` lines go
    both ways (64 of 65 went backwards before). Every move's line ends with what
    the robot has learnt, `light=COUNTS front=STOP/CURVEmm`; by the recordings,
    here: light 0 to 15 (counts the sides read over home's: negative, walls that
    reflect less), STOP towards -4 (it was a step of its own, by hand: the front
-   reference), CURVE 0 until a race. Then `ratatron calib --turns` on
-   the session's log: what the turns miss by, never measured in a search.
-   Expected `TURNTICKS 403 is right` and sd 1.5-2 deg; over 2.5, a second search
-   with `TACCEL 2500` to see if gentler turns miss by less.
+   reference), CURVE 0 until a race. Then `ratatron calib --turns` on the
+   session's log: what the turns in place miss by, never measured in a search.
+   Expected `TURNTICKS 403 is right` and sd 2-4 deg.
 3. **The rules, on and off.** Three races 2.4, the robot each time 15 mm behind
    the start cell's centre (40 mm from its back to the wall behind, 55 when
    centred), each with `HOME`, `MODE 2 4`, `CAL RUN`, `START`:
@@ -56,10 +56,26 @@ look at the recording before going on.
    first straight parallel to the walls within 2 deg.
 5. Only if 4 was clean and the battery holds: the last one again with `TUNE
    RACE_ACCEL 2500`, the first straight still within 2 deg.
+6. **The posts.** `RESET`, layout J: three walls less than E. The robot in (0,1)
+   facing east, its back to the wall, `CAL STRAIGHT 3 450` three times, then
+   `ratatron calib` on each, the `posts` line (mm left of the centre line by each post
+   passed; in brackets, the ones that read far, on the other side):
+
+   | the robot at the start | `TUNE POSTS` | posts 1, 2 and 3 | stops |
+   |---|---|---|---|
+   | 20 mm to the left, 28 from its side to the line of posts | 0 | +19, +20, +20 | 20 mm left |
+   | the same | 300 | +19, +20, +8 | 8 mm left |
+   | centred, turned 4 deg to the left (1 mm every 14) | 300 | +5, +19, +12 | 8 mm left |
+
+   (Simulated.) The first one says how posts read at that speed: if its three are
+   not +20, the difference goes to `STEER_POST_NEAR_MM`. Do not run the turned one
+   with `POSTS` 0: it would stop 38 mm off, 10 from the posts. Then `ERASE`, `HOME`, `MODE 1`,
+   `START` (goal after 11 actions, start after 19) and a race `MODE 2 5` with
+   `CAL RUN`: `End: OK`, `yaw=DEG/posts` in the lines of the middle row.
 
 Afterwards: commit the logs and recordings. A rule that shows nothing goes, the
 values that won go into `robot_config.h`, and so do the temporary knobs
-(`CARRY`, `FRONT_CURVE`, `FRONT_LEARN`, `STEER_DRIFT`, `LIGHT`, `ALIGN_REF`,
+(`CARRY`, `FRONT_CURVE`, `FRONT_LEARN`, `STEER_DRIFT`, `LIGHT`, `POSTS`, `ALIGN_REF`,
 `RACE_ACCEL`, `CURVE_CHAIN`, `CURVE_PRE_SLIP`, `CURVE_PRE_V0`) with what only they
 used.
 

@@ -62,7 +62,7 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   rotation reference turns at `KP` deg/s per mm off-centre plus `KD` deg per
   mm the error changes, so it keeps turning while the robot is off-centre
   and no yaw has to be learned. Both walls: their average; one: that one;
-  none: the heading is held. Readings averaged over one sensor period
+  none: the heading is held, until a post is passed (below). Readings averaged over one sensor period
   (`STEER_AVERAGE_MS` 16: they step ~2 mm every ~16 ms), the error clamped
   at `STEER_ERROR_MAX_MM` (25), no derivative across a change of walls (a
   new reference). A side whose reading goes `STEER_JUMP_MM` (8) farther
@@ -89,6 +89,21 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   confirmed on 2026-09-27 at 88.1/75.3 by rounds of four quarter turns at
   three offsets (slopes 0.95 SL, 0.99 SR); a 180 deg pair is only valid with
   the robot centred front to back (12-17 mm off, the beams land by the post).
+- Where there are no side walls, the posts (`steer_posts()`, since 12-24;
+  recordings and simulation, not yet on the robot). With nothing beside it the
+  robot keeps the heading the last wall or turn left it, and a degree is 17 mm a
+  metre: 37 of 41 failed simulated searches had not seen a side wall since their
+  last turn in place. A post passed is a side reading that comes and goes before
+  a wall would count. It reads `STEER_POST_NEAR_MM` (8) nearer than a wall, and
+  its nearest reading says how far off the robot is, if it is nearer than on the
+  centre line; if it is farther it says nothing: passed fast, or turned, a post
+  reads far, never near. That error, the one at the last place known (a wall, the
+  post before) half a cell or more back, and the heading asked for in between give
+  the offset that really runs parallel. From there the robot goes back to the
+  centre line over `STEER_POST_MM` (300), by dead reckoning until the next post,
+  and the next side wall takes over. It only centres: the posts are never asked
+  how far along the track the robot is. The log line of a move without walls
+  says `yaw=DEG/posts`; `TUNE POSTS 0`, the heading held as before.
 - Side walls after a straight are read on the way in, `SIDE_PASS_MM` before
   its end, where the angled beams hit the middle of the walls (`sides=` in
   the log), five samples `WALL_SAMPLE_MS` apart (three sensor readings).

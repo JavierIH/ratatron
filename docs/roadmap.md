@@ -12,16 +12,17 @@ state of each issue in `ISSUES.md`.
 - Simulator: 523 of 523 searches end with the optimal path verified,
   182 s on average; 0 searches fail in 4184 with 3 % noise (4 before
   11-11); the race's route to the goal takes 17.5 s at 900/400.
-  `make -C firmware/test/host`: 10003 checks; tools: 42 tests.
+  `make -C firmware/test/host`: 10027 checks; tools: 43 tests.
 - Robot: flashed 11-13 (`practice`) with all of it, and validated that
   day (`docs/testing.md`, session of 11-13): the wall-end hold of the
   centring (GitHub issue #1), `IR_DELAY_MS` 22, races that only read the
   map, the audit's A3-A5, the doubtful front, the followers' own map.
 - Races, since 12-23 on the branch `race-speed`, still to run on the robot:
-  they correct their place along the route
+  they correct their place along the route and, like the search, centre
+  themselves by the posts where there are no side walls
   (`docs/faults/race-position-2026-12-23.md`).
-- Sizes on it: `competition` RAM 48.2 %, flash 87.2 % (7.9 KB free);
-  `practice`/`dev` RAM 79.9 %, flash 96.4 % (2.2 KB free; the knobs of the
+- Sizes on it: `competition` RAM 48.4 %, flash 88.4 % (7.2 KB free);
+  `practice`/`dev` RAM 80.1 %, flash 97.5 % (1.6 KB free; the knobs of the
   next session go after it).
 
 ## Rules that hold (do not break them)
@@ -168,11 +169,12 @@ race is 17.5 s to the goal.
      the same 40 mm to the post): -1.9 % over 526 routes. Not worth it: they
      start where the wall ahead just comes within reach, so they lose the rule
      that puts them in place.
-4. **CPU.** A plan is ~2 ms (1024 pops), `curve_setup()` 2.1 ms at rest,
-   SysTick ~265 us a tick while moving, ~325 at worst (emulated chip,
-   11-16: `docs/review.md`, question 4 of 10-22); the 424-444 us of
-   `STATUS` are the CAL recorder halving its buffer. Nothing to do
-   unless the large maze says `late`.
+4. **CPU.** A plan is ~2 ms (1024 pops), `curve_setup()` 2.1 ms at rest.
+   In a race SysTick takes ~325 us a tick between walls and 220 in a curve,
+   391 at worst (emulated chip, 12-24; 274, 205 and 339 before the position
+   rules), and with the main loop's share of the same millisecond 561 of the
+   1000 at worst; the 424-444 us of `STATUS` are the CAL recorder halving its
+   buffer. Nothing to do unless the large maze says `late`.
 
 ## Order
 

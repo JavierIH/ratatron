@@ -7,8 +7,9 @@ commit when done. Details go in the docs it points to, not here.
 ## Next session
 
 At the robot: the plan of `docs/testing.md` (one flash of `practice` from the
-branch `race-speed`, a search and 6-7 races on E). It covers what waited for a
-flash: the races' position rules (issue 25), the run-up at 2000 (11-17,
+branch `race-speed`; a search and 6-7 races on E; three straights, a search and
+a race on J). It covers what waited for a flash: the races' position rules and the
+posts (issue 25), the run-up at 2000 (11-17,
 `docs/faults/race-slip-2026-11-17.md`), the centring between chained curves
 (11-23, `docs/faults/chained-curves-2026-11-23.md`) and the front reference
 (`docs/faults/front-ir-offset-2026-11-17.md`), 94 to 88 and learnt from there on:
@@ -43,7 +44,10 @@ Without the robot:
   walls do to the IR is learnt in each run (12-24): simulated, with up to 200
   counts more or on walls that reflect from a quarter less to a third more, 98.6
   to 99.4 % of the searches end well (develop 10 to 94 %), the races nearly as at
-  home. Not on the robot yet. Next: the plan of `docs/testing.md`, then delete
+  home. Where there are no side walls the posts passed centre the robot (12-24):
+  recorded ones say it within 1-4 mm; simulated with turns that miss as the
+  recorded ones, the searches that fail go from 4.8 to 0.5 %, the races that do not
+  get there and back from 2.2 to 0.4 %. Not on the robot yet. Next: the plan of `docs/testing.md`, then delete
   what showed nothing and the knobs, and merge.
 
 - Issue 22, review of 10-22 and audit of 11-11 (`docs/review.md`, last

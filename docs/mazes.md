@@ -208,6 +208,26 @@ From E: remove east of (0,0), east of (1,0), east of (1,2) and north of
   STRAIGHT` (issue 14) and a race's long straight into a curve (issue 11,
   test 3). The start (0,0) is open to the east.
 
+## J: a row with only posts (to build, `testing.md`)
+
+```
+          walls                  speed run
+      0   1   2   3            0   1   2   3
+    +---+---+---+---+        +---+---+---+---+
+  2 |       |     G |      2 |       |     G |
+    +   +   +   +   +        +   +   +   +   +
+  1 |               |      1 | >   >   >   ^ |
+    +   +   +   +   +        +   +   +   +   +
+  0 | S |   |       |      0 | S |   |       |
+    +---+---+---+---+        +---+---+---+---+
+```
+
+- From E: the walls east of (0,1), east of (2,1) and north of (2,1) removed.
+- From (0,1) to the east, `CAL STRAIGHT 3` passes three pairs of posts and no
+  side wall: how the robot centres itself by them (`design.md`).
+- Search (simulated): goal after 11 actions, start after 19, cost 12. Speed run
+  and return `1R3L1`: the same row, after a curve.
+
 ## Every wall at a glance
 
 Only the positions that hold a wall in some layout; the other 6 internal

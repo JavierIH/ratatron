@@ -360,6 +360,10 @@ search leg; the dump comes when the run ends).
     `ir_mm()` takes it off the four sensors (`ir_as_home()`, `TUNE LIGHT 0`: not),
     learnt afresh in each run's start cell (`motion_begin_run()`): compare with raw
     counts, not mm, when calibrating (`docs/measurements.md`).
+  - Where there are no side walls (12-24; not yet on the robot) the posts passed
+    centre the robot (`steer_posts()`, `TUNE POSTS 0`: not): one read nearer than
+    on the centre line says how far off it is, farther says nothing. Only across
+    the corridor, never along it.
   - Races' position (12-23, `docs/faults/race-position-2026-12-23.md`; not yet
     on the robot): the lateral error before a curve is along-track after it, the
     wall ahead says where a curve starts (weighed against the path's own place),
@@ -382,9 +386,9 @@ search leg; the dump comes when the run ends).
     `OPTIMIZE_MAX_STEPS` 800 (400 left 3 of 520 real mazes short) in the search's OPTIM phase.
 - Memory: the map and planner are sized for 16x16 in every build
   (`PRACTICE_MAZE` only changes the goal). With the tools (`practice`,
-  `dev`): RAM 79.9 % (~4.1 KB left for the stack, ~1.5 KB of it
-  used), flash 96.4 % of 62 KB (2.2 KB left); `competition`: RAM 48.2 %,
-  flash 87.2 % (7.9 KB left).
+  `dev`): RAM 80.1 % (~4.0 KB left for the stack, ~1.5 KB of it
+  used), flash 97.5 % of 62 KB (1.6 KB left); `competition`: RAM 48.4 %,
+  flash 88.4 % (7.2 KB left).
   Keep that headroom: report sizes after every change,
   reuse buffers (the search's legs borrow the speed run's route buffer).
 - Health checks and clock (details in `docs/design.md`): `STATUS` shows the

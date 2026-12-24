@@ -224,6 +224,31 @@ The numbers behind the constants that docs/design.md does not already give
   recordings, a side seen for less than 45 mm (88 times: posts, edges) was off by
   6.7 mm (median; 36 over 10 mm), at the end of one seen for 90 mm or more (346)
   by 1.9.
+- Posts (`STEER_POST_NEAR_MM` 8, `STEER_POST_MM` 300; `TUNE POSTS` 0 = as before
+  12-24; from recordings, still to validate on the robot). In every recording so
+  far, 36 posts were passed with nothing on that side before and after. At
+  250-305 mm/s they read 7.6-8.1 mm nearer than the wall would (sd 1-1.6), flat
+  over 10-15 mm of travel; at 530-690, 2-3 mm nearer (12 in `CAL LAPS`, a sample
+  every 32 ms; 2 more fell between two samples); at 711-737, 0 and +1; after a
+  curve or a turn, farther. So the error is one-sided: a blurred post never reads
+  nearer than it is. All 175 straights, 57 races and 5 laps through the firmware's
+  detector: no false alarm, and the posts that say something agree with the wall
+  on the other side within 1-4 mm.
+- What they are worth, simulated (the posts 5 mm nearer, the side sensors
+  averaging over their period), runs that fail without -> with them:
+
+  | | without | with |
+  |---|---|---|
+  | searches, a turn in place off by 1.5 deg (sd), 1578 | 21 | 0 |
+  | by 2.5 | 47 | 1 |
+  | by 3.4, as the recorded ones | 76 | 8 |
+  | races to the goal, 4734 | 30 | 7 |
+  | there and back | 105 | 19 |
+  | there and back, irregular curves on a floor that turns the robot | 471 | 265 |
+
+  No time lost or won. With the posts flush with the walls 77 -> 19 there and
+  back, 8 mm nearer 155 -> 28. `STEER_POST_MM` (irregular robots, 3156 races): 0
+  316, 150 179, 200 177, 300 175, 450 175, 700 188.
 - `CURVE_CHAIN_SPEED` 400 is from before the carry and the drift: with them,
   chains at 480 (`TUNE CURVE_CHAIN 480`, to try on the robot) finish as often
   in simulation (526 real mazes, 3 robots each: 98.5 % there and back, 98.8 %
@@ -242,11 +267,18 @@ The numbers behind the constants that docs/design.md does not already give
 - Turns in place on the recordings (12-24). Turns of 360 deg between two looks
   at the same front wall miss by -0.1 to +0.4 deg per 90 with `TURNTICKS`
   401-405 (09-24, 09-26, 10-08): the scale holds from day to day on this floor.
-  A single turn, by the side walls of the straights before and after it: 2-3 deg
-  rms (77 turns, ~1 of it the measure's). In simulation, searches that fail
-  (2104 each, 1.5 deg sd a turn): 0.6 % with the scale right, 2.0-2.5 % with it
-  2 % off, 4.7-5.8 % with it 4 % off; 3.4 % with 3 deg sd. Learning the scale on
-  the way, from the corridor after each turn, kept it at 1 % whatever the floor,
+  A single turn, by the side walls of the straights before and after it: 3.6 deg
+  rms (70 of them, all at `TURN 500 TACCEL 5000`; ~1 of it the measure's), and one
+  of 180 no more than one of 90: 3.2 (38) and 3.9 (32). Left ones of 90 more than
+  right ones, 4.6 against 2.9 (17 and 15). Without the posts (above) it is what
+  most limits a large maze: simulated searches fail 0.8 % at 1.5 deg a turn, 2.4 at
+  2.5 and 3.9 at 3.4 (1052 each), nearly all where there are no side walls for 2
+  cells or more after it; with them 0, 0.1 and 0.5 %. After the 180 at the goal a
+  race's way back starts 3 deg off whatever it stopped at. Gentler ones may slip
+  less but cost search time (`TACCEL 2500` 7 %, 3500 3 %), and with the posts there
+  is little left to win. With the scale off (no posts, 2104 each, 1.5 deg sd) 0.6 %
+  fail with it right, 2.0-2.5 % with it 2 % off, 4.7-5.8 % with it 4 % off.
+  Learning it on the way, from the corridor after each turn, kept it at 1 % whatever the floor,
   but gains nothing on the recorded turns (3.86 -> 3.78 deg rms): not put in.
   `ratatron calib --turns LOG` says if a floor needs another `TURNTICKS`.
 - Planner costs over 600 random mazes on the path reference (`host_tests
