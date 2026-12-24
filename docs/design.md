@@ -98,10 +98,14 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   its nearest reading says how far off the robot is, if it is nearer than on the
   centre line; if it is farther it says nothing: passed fast, or turned, a post
   reads far, never near. That error, the one at the last place known (a wall, the
-  post before) half a cell or more back, and the heading asked for in between give
-  the offset that really runs parallel. From there the robot goes back to the
-  centre line over `STEER_POST_MM` (300), by dead reckoning until the next post,
-  and the next side wall takes over. It only centres: the posts are never asked
+  post before) and the heading asked for in between give the offset that really
+  runs parallel, weighed against the one held by the distance between the two
+  places (as much 70 mm on, three and a half times it a cell on). From there the
+  robot goes back to the centre line over `STEER_POST_MM` (300), by dead reckoning
+  until the next post, and the next side wall takes over. The first post cannot
+  tell a robot off the line from a turned one, and takes it for turned, what a
+  turn in place leaves: one that was off crosses the line by up to half of it and
+  comes back from the second post on. It only centres: the posts are never asked
   how far along the track the robot is. The log line of a move without walls
   says `yaw=DEG/posts`; `TUNE POSTS 0`, the heading held as before.
 - Side walls after a straight are read on the way in, `SIDE_PASS_MM` before

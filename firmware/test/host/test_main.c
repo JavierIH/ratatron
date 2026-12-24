@@ -2093,7 +2093,8 @@ static void test_posts(void){
         .post_near_mm = STEER_POST_NEAR_MM,
     };
     const float dt = 0.001f, ds = 0.45f, per_deg = 3.14159265f / 180.0f;
-    // Off the line, or turned as the turns in place leave it (3.4 deg sd): 8 cells on it is back, and it knows where it is.
+    // Off the line, or turned as the turns in place leave it (3.4 deg sd): it goes no farther, 8 cells on it is back, and from
+    // the second post on (the first cannot tell one from the other) it knows where it is.
     const float y0[4] = {25.0f, -25.0f, 0.0f, -10.0f}, yaw[4] = {0.0f, 0.0f, 7.0f, -7.0f};
     for(int i = 0; i < 8; i++){
         k.post_mm = i & 1 ? STEER_POST_MM : 0.0f;
@@ -2105,9 +2106,9 @@ static void test_posts(void){
             most = fmaxf(most, fabsf(y));
             const float nose = y - (s.heading + yaw[i / 2]) * per_deg * SIDE_LEVER_MM;
             steer_step(&s, &k, lone_post(at, nose, 1), lone_post(at, nose, -1), dt, ds, 1.0f);
-            if(s.by_posts) worst = fmaxf(worst, fabsf(s.error - y));
+            if(at > 1.5f * CELL_MM) worst = fmaxf(worst, fabsf(s.error - y));
         }
-        if(i & 1) CHECK(most < 40.0f && fabsf(y) < 5.0f && worst < 5.0f && fabsf(s.along + yaw[i / 2]) < 1.0f);
+        if(i & 1) CHECK(most < 26.0f && fabsf(y) < 5.0f && worst < 7.0f && fabsf(s.along + yaw[i / 2]) < 1.0f);
         else CHECK(s.heading == 0.0f);
     }
     // One as recorded (09-25, SL at 300 mm/s, its wall first; a reading every 16 ms): 89 centred, so 3 mm to the left. The
@@ -2128,7 +2129,7 @@ static void test_posts(void){
         CHECK(!s.wall);
     }
     // The last place known may be a wall's (here on the left, up to the second post): the next post says where the robot really
-    // goes, 4 deg to the left; the first time, the heading held still counts for a quarter. A wall again, and it is forgotten.
+    // goes, 4 deg to the left; the first time, the heading held still counts for 4 tenths. A wall again, and it is forgotten.
     {
         steer_t s = {0};
         steer_reset(&s);
@@ -2141,7 +2142,7 @@ static void test_posts(void){
             steer_step(&s, &k, wall ? 84.0f - nose : lone_post(at, nose, 1), lone_post(at, nose, -1), dt, ds, 0.0f);
             CHECK(!wall || !s.by_posts);
         }
-        CHECK(s.by_posts && fabsf(s.along - 3.0f) < 0.5f && fabsf(s.error - y) < 2.0f);
+        CHECK(s.by_posts && fabsf(s.along - 2.4f) < 0.4f && fabsf(s.error - y) < 2.0f);
         for(int j = 0; j < 100; j++) steer_step(&s, &k, 84.0f, 250.0f, dt, ds, 1.0f);
         CHECK(s.wall == STEER_WALL_LEFT && !s.by_posts);
     }

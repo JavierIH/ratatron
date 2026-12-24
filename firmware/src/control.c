@@ -259,19 +259,18 @@ static float side_post(steer_t *s, const steer_config_t *k, uint8_t side, float 
     return side ? fminf(low + k->post_near_mm - k->center_r_mm, 0.0f) : fmaxf(k->center_l_mm - k->post_near_mm - low, 0.0f);
 }
 
-// With no side wall, a post passed half a cell or more past the last place known (a wall, a post) shows which way the robot
-// really goes: back to the centre line, by dead reckoning from post to post.
+// With no side wall, a post passed shows which way the robot really goes, the surer the farther the last place known (a
+// wall, a post): back to the centre line, by dead reckoning from post to post.
 static void steer_posts(steer_t *s, const steer_config_t *k, float off, float dt, float ds, float gain){
     if(off != 0.0f){
-        const float run = s->gone - s->base_at;
-        if(run > 0.5f * CELL_MM){       // read at the nose: 1 mm per deg turned (SIDE_LEVER_MM)
-            s->along = (s->bent + (off + s->heading - s->base) * 57.29578f) / (run + 57.29578f);
-            s->error = off + s->heading - s->along;
-            s->by_posts = 1;
-        }
-        s->base = s->by_posts ? s->error : off;
+        const float lever = s->gone - s->base_at + 57.29578f;       // read at the nose: 1 mm per deg turned (SIDE_LEVER_MM)
+        const float far = lever * lever, sure = far / (far + 0.5f * CELL_MM * CELL_MM);     // a post: 5.5 mm, the heading: 2.5 deg
+        if(!s->by_posts) s->along = s->kept;
+        s->along += sure * ((s->bent + (off + s->heading - s->base) * 57.29578f) / lever - s->along);
+        s->base = s->error = off + s->heading - s->along;
         s->base_at = s->gone;
         s->bent = 0.0f;
+        s->by_posts = 1;
     }
     if(!s->by_posts) return;
     s->error -= (s->heading - s->along) * ds * (1.0f / 57.29578f);

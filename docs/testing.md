@@ -66,11 +66,12 @@ look at the recording before going on.
    | the robot at the start | `TUNE POSTS` | posts 1, 2 and 3 | stops |
    |---|---|---|---|
    | 20 mm to the left, 28 from its side to the line of posts | 0 | +19, +20, +20 | 20 mm left |
-   | the same | 300 | +19, +20, +8 | 8 mm left |
-   | centred, turned 4 deg to the left (1 mm every 14) | 300 | +5, +19, +12 | 8 mm left |
+   | the same | 300 | +21, -4, -11 | 8 mm right |
+   | centred, turned 4 deg to the left (1 mm every 14) | 300 | +5, +13, +9 | 6 mm left |
 
    (Simulated.) The first one says how posts read at that speed: if its three are
-   not +20, the difference goes to `STEER_POST_NEAR_MM`. Do not run the turned one
+   not +20, the difference goes to `STEER_POST_NEAR_MM`. In the second the robot crosses
+   the line, as meant: one post cannot tell off the line from turned. Do not run the third
    with `POSTS` 0: it would stop 38 mm off, 10 from the posts. Then `ERASE`, `HOME`, `MODE 1`,
    `START` (goal after 11 actions, start after 19) and a race `MODE 2 5` with
    `CAL RUN`: `End: OK`, `yaw=DEG/posts` in the lines of the middle row.

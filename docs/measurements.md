@@ -256,6 +256,15 @@ The numbers behind the constants that docs/design.md does not already give
   14 mm 55 -> 9 of 1578, 20 mm 114 -> 56 (searches 44 -> 7 and 128 -> 89 of 526).
   `STEER_POST_MM` (irregular robots, 3156 races): 0
   316, 150 179, 200 177, 300 175, 450 175, 700 188.
+- The table's rule took each post whole; since then (12-24) it is weighed by the
+  distance behind it. A post is good to ~5.5 mm and the heading held to ~2.5 deg,
+  as much as each other 127 mm on, the nose's 57 included. Runs that fail, each
+  post whole -> weighed, on seeds never used: searches 10 -> 6 of 4208, with +200
+  counts on every other square of 8 x 8 cells 211 -> 124 of 1052, with a lamp of
+  200 to the east 32 -> 24; races there and back 13 -> 13 of 4734, irregular robots
+  218 -> 233 (p 0.12), the lamp 147 -> 152 of 3156 (p 0.46). At 90, 127 and 180 mm
+  (other seeds): searches 12 -> 5, 7 and 4 of 4208, races with the lamp 134 -> 152,
+  141 and 144 of 3156.
 - `CURVE_CHAIN_SPEED` 400 is from before the carry and the drift: with them,
   chains at 480 (`TUNE CURVE_CHAIN 480`, to try on the robot) finish as often
   in simulation (526 real mazes, 3 robots each: 98.5 % there and back, 98.8 %
