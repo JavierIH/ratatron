@@ -23,8 +23,6 @@ typedef struct {
     float pre, post;    // mm straight inside the cell before and after the curve (geometry)
     float k, k_ramp;    // 1/radius (per mm) and its rate along a ramp (per mm^2): no divisions in SysTick
     float slip_k;       // deg added to `angle` per (mm/s)^2 of the path's curve speed (0 after curve_setup)
-    float pre_k;        // mm added to `pre` per (mm/s)^2 of the path's curve speed above...
-    float pre_v0;       // ...this, mm/s (0 after curve_setup)
     uint8_t chain_min;  // curves in consecutive cells from which...
     float chain_v;      // ...each of them is taken at most at this, mm/s (0 after curve_setup: no limit)
 } curve_t;
@@ -67,7 +65,7 @@ typedef struct {
     float w;                // reference angular speed before the time scale, deg/s
 } path_run_t;
 
-// v_curve is lowered if the last straight cannot brake from it; slip_k and pre_k grow the curves with speed. 0 if malformed.
+// v_curve is lowered if the last straight cannot brake from it; slip_k asks for more angle with speed. 0 if malformed.
 uint8_t path_start(path_run_t *r, const run_path_t *path, const curve_t *curve, float cell_mm,
                    float v_straight, float v_curve, float accel, float brake);
 // One period: advances the reference into the two profiles control_step() follows.
@@ -81,9 +79,9 @@ void path_shift(path_run_t *r, float mm);
 // but how far behind (a curve to the right) or ahead (left) it is, so all that follows comes that much later or sooner.
 void path_carry(path_run_t *r, float left);
 // The front pair read `mm` (mean) at `ir_at`, `ref` at a cell's centre. If that is the wall ahead in the next curve's
-// cell, within `max_off` mm of where the path has it, the curve moves there: by the mean of the readings since the last,
+// cell, within CURVE_FRONT_MAX_MM of where the path has it, the curve moves there: by the mean of the readings since the last,
 // the path's own place weighing as CURVE_FRONT_PRIOR of them.
-void path_front(path_run_t *r, float ir_at, float mm, float ref, float max_off);
+void path_front(path_run_t *r, float ir_at, float mm, float ref);
 
 // The centring at this point of the path (`at`: where the robot is; `ir_at`: where the side IR's readings are from).
 typedef struct {

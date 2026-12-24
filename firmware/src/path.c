@@ -50,7 +50,7 @@ uint8_t curve_setup(curve_t *c, float radius, float ramp, float angle, float cel
     c->radius = radius;
     c->ramp = ramp;
     c->angle = angle;
-    c->slip_k = c->pre_k = c->pre_v0 = c->chain_v = 0.0f;
+    c->slip_k = c->chain_v = 0.0f;
     c->chain_min = 0;
     c->k = 1.0f / radius;
     c->k_ramp = c->k / ramp;
@@ -93,14 +93,11 @@ static float curve_speed(const path_run_t *r, uint8_t i){
     return chain >= r->shape.chain_min ? fminf(r->v_route_curve, r->shape.chain_v) : r->v_route_curve;
 }
 
-// The curve as taken at speed v: faster curves turn less for the same encoder angle and slip outwards (a later
-// start makes up for it).
+// The curve as taken at speed v: faster ones turn less for the same encoder angle.
 static void set_curve(path_run_t *r, float v){
     const curve_t *c = &r->shape;
     r->v_curve = v;
     r->curve.angle = c->angle + c->slip_k * v * v;
-    r->curve.pre = fmaxf(c->pre + c->pre_k * fmaxf(v * v - c->pre_v0 * c->pre_v0, 0.0f),
-                         fmaxf(-c->post, -0.25f * r->cell_mm));
 }
 
 // Scans from the straight's first cell for the next curve.
@@ -275,12 +272,12 @@ void path_carry(path_run_t *r, float left){
     r->carry = (float)r->dir * left;
 }
 
-void path_front(path_run_t *r, float ir_at, float mm, float ref, float max_off){
+void path_front(path_run_t *r, float ir_at, float mm, float ref){
     if(r->next >= r->path.cells || r->s >= r->curve_start || ir_at < r->last_curve_end - CURVE_FRONT_EDGE_MM
        || mm > FRONT_FAR_MAX_MM) return;
     const float ahead = mm + fmaxf(mm - FRONT_FAR_MM, 0.0f) * FRONT_FAR_GAIN - ref;     // to the centre of its cell
     const float off = ir_at + ahead - path_straight_end(r);
-    if(fabsf(off) < max_off) path_shift(r, off / (CURVE_FRONT_PRIOR + (float)++r->front_n));
+    if(fabsf(off) < CURVE_FRONT_MAX_MM) path_shift(r, off / (CURVE_FRONT_PRIOR + (float)++r->front_n));
 }
 
 path_steer_t path_steer(const path_run_t *r, float at, float ir_at){

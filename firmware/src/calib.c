@@ -177,7 +177,7 @@ static void dump(void){
     print("@D INFO spd=%d fast=%d curve=%d accel=%d turn=%d turn_accel=%d kp=%s kd=%s\n",
           params.search_speed, params.fast_speed, params.curve_speed, params.accel, params.turn_speed,
           params.turn_accel, format_fixed2(kp, sizeof(kp), params.kp), format_fixed2(kd, sizeof(kd), params.kd));
-    for(uint8_t i = 0; i < 3; i++){
+    for(uint8_t i = 0; i < 2; i++){
         if(!wait_slot()) goto interrupted;
         motion_curve_info(i);
     }

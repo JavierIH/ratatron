@@ -29,7 +29,7 @@ class RealRaces(unittest.TestCase):
         recorded, off = self.left()
         self.assertGreater(recorded, 11.0)
         self.assertLess(off["every rule"], 6.0)
-        for name in ("FRONT_CURVE 0", "CARRY 0", "STEER_DRIFT 0"):
+        for name in ("no wall ahead", "no carry", "no drift"):
             self.assertGreater(off[name], off["every rule"] + 1.0, name)
         self.assertGreater(off["none"], 11.0)
 
@@ -39,7 +39,7 @@ class RealRaces(unittest.TestCase):
         for venue, gain in (({"light": 100}, 4.0), ({"walls": 0.85}, 6.0), ({"walls": 1.15}, 3.0)):
             _, off = self.left(**venue)
             self.assertLess(off["every rule"], 6.3, venue)
-            self.assertGreater(off["LIGHT 0"], off["every rule"] + gain, venue)
+            self.assertGreater(off["no light"], off["every rule"] + gain, venue)
 
 
 if __name__ == "__main__":

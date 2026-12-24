@@ -18,8 +18,9 @@ from .. import paths
 from . import analyze
 
 HOST = os.path.join(paths.FIRMWARE, "test", "host")
-SWITCHES = (("every rule", 1, 25, 1, 1000), ("FRONT_CURVE 0", 1, 0, 1, 1000), ("CARRY 0", 0, 25, 1, 1000),
-            ("STEER_DRIFT 0", 1, 25, 0, 1000), ("LIGHT 0", 1, 25, 1, 0), ("none", 0, 0, 0, 0))
+# carry, wall ahead, drift, light
+SWITCHES = (("every rule", 1, 1, 1, 1), ("no wall ahead", 1, 0, 1, 1), ("no carry", 0, 1, 1, 1),
+            ("no drift", 1, 1, 0, 1), ("no light", 1, 1, 1, 0), ("none", 0, 0, 0, 0))
 DARK = 22           # counts every sensor reads at home with nothing in front (17-27, always)
 EXIT_MM = 147.0     # mm of lateral per radian of heading at a curve's end, as the sides read it (steer_config_t exit_lever_mm)
 
@@ -36,7 +37,7 @@ def convert(path, light=0, walls=1.0):
     recorded with the rules on."""
     rec = analyze.load(path)
     number = rec.number
-    if rec.n < 10 or number("carry", 0.0) or number("front_curve_mm", 0.0):
+    if rec.n < 10 or number("carry", "curve_long" in rec.meta) or number("front_curve_mm", 0.0):
         return None
     ref_f = [v / 10.0 for v in rec.data["ref_fwd"]]
     ref_r = [v / 100.0 for v in rec.data["ref_rot"]]
@@ -55,9 +56,10 @@ def convert(path, light=0, walls=1.0):
         route += "0" * round((a - pre - edge) / analyze.CELL_MM) + ("R" if d > 0 else "L")
         edge = b + post
     route += "0" * max(1, round((max(ref_f) - edge) / analyze.CELL_MM + 0.5))
-    pre_slip, v0 = number("curve_pre_slip", 0.0), number("curve_pre_v0", 300.0)
-    header = "%s %.0f %.0f %.2f %.2f %.2f %.0f 8.0 0.6" % (route, v, chain, number("curve_angle", 90.0),
-                                                          number("curve_slip", 0.0), pre_slip, v0)
+    pre_slip, v0 = number("curve_pre_slip", 0.0), number("curve_pre_v0", 300.0)      # until 12-23 a fast curve started later
+    top = min(v, chain) if chain and re.search("[RL]{3}", route) else v
+    later = pre_slip * max(top * top - v0 * v0, 0.0) / (480.0 ** 2 - v0 * v0)
+    header = "%s %.0f %.0f %.2f %.2f %.5f 8.0 0.6" % (route, v, chain, number("curve_angle", 90.0), number("curve_slip", 0.0), later)
     cubics = " ".join(c.strip().rstrip("fF") for s in ("fl", "fr", "sl", "sr") for c in rec.meta["ir_cal_" + s].split(","))
     ir = [[min(x, DARK) + max(x - DARK, 0) * walls + light for x in rec.data["raw_" + s]] for s in ("fl", "fr", "sl", "sr")]
     rows, base = [], fwd[on[0]] - ref_f[on[0]]
@@ -67,18 +69,15 @@ def convert(path, light=0, walls=1.0):
             rows.append("%.3f %.3f %.3f %.0f %.0f %.0f %.0f" % (
                 *(s[i] + (s[i + 1] - s[i]) * f - o for s, o in ((ref_f, 0.0), (ref_r, 0.0), (fwd, base))),
                 *(s[i] for s in ir)))
-    if chain and re.search("[RL]{3}", route):
-        v = min(v, chain)
-    later = pre_slip * max(v * v - v0 * v0, 0.0) / (480.0 ** 2 - v0 * v0)
     return header, cubics, "\n".join(rows), later
 
 
-def replay(races, carry, front, drift, light_mm):
+def replay(races, *switches):
     """Every curve of `races` ({name: convert()}) with these switches; the light and the front pair's error, learnt over each day."""
     out, day, learnt = [], "", "0 0 0"
     for name, (header, cubics, rows, later) in races.items():
         day, learnt = name[:10], learnt if name[:10] == day else "0 0 0"
-        text = "%s %g %g %g %g %s\n%s\n%s\n" % (header, carry, front, drift, light_mm, learnt, cubics, rows)
+        text = "%s %d %d %d %d %s\n%s\n%s\n" % (header, *switches, learnt, cubics, rows)
         run = subprocess.run([os.path.join(HOST, "build", "replay")], input=text, capture_output=True, text=True, check=True)
         *curves, last = run.stdout.splitlines()
         learnt = last.replace("learnt ", "")
@@ -87,7 +86,7 @@ def replay(races, carry, front, drift, light_mm):
 
 
 def left_off(c):
-    """mm off the line after a curve had the rules driven it, its later start (CURVE_PRE_SLIP) taken off too."""
+    """mm off the line after a curve had the rules driven it, its later start taken off too."""
     return c.after + c.dir * (c.shift - c.later) - math.radians(c.kept - c.held) * (EXIT_MM + c.at)
 
 
