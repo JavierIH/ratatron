@@ -143,11 +143,11 @@
 #define BUTTON_DEBOUNCE_MS      20
 
 // ---- Planner / strategy ------------------------------------------------------------
-// Costs per cell and per 90 deg turn (host_tests --costs): a turn is half a cell.
+// Costs per cell and per 90 deg turn.
 #define SEARCH_COST_CELL        2
 #define SEARCH_COST_TURN        1
-#define FAST_COST_CELL          2
-#define FAST_COST_TURN          1
+#define FAST_COST_CELL          4       // races: 3 curves fewer are worth 2 cells more, 2 are not (523 real mazes; 2 and 1 until 12-24)
+#define FAST_COST_TURN          3
 #define OPTIMIZE_MAX_STEPS      800     // actions after the goal to verify the best path (docs/testing.md)
 #define SEARCH_MAX_STEPS        2000    // hard budget of actions per run
 #define MAP_MAX_RECOVERIES      3       // "goal unreachable" map repairs allowed per run

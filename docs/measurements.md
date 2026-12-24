@@ -295,9 +295,26 @@ The numbers behind the constants that docs/design.md does not already give
   Learning it on the way, from the corridor after each turn, kept it at 1 % whatever the floor,
   but gains nothing on the recorded turns (3.86 -> 3.78 deg rms): not put in.
   `ratatron calib --turns LOG` says if a floor needs another `TURNTICKS`.
-- Planner costs over 600 random mazes on the path reference (`host_tests
-  --costs`). `OPTIMIZE_MAX_STEPS`: one simulated 16x16 maze in 100 needed
-  more than 300 (docs/testing.md for the 520 real ones).
+- Races' planner costs, `FAST_COST_CELL` 4 and `FAST_COST_TURN` 3 (12-24; 2 and 1
+  before): the time to the goal of each pair's route, by the path reference, on the
+  523 real mazes, all their walls known.
+
+  | cell / turn | curves | in chains of 3+ | 800/300 | 900/400 | 900/480 |
+  |---|---|---|---|---|---|
+  | 2 / 1 | 25.5 | 13.8 | 21.88 s | 17.79 s | 16.82 s |
+  | 3 / 2 | 25.1 | 13.4 | -0.29 % | -0.14 % | -0.18 % |
+  | 4 / 3 | 24.9 | 13.2 | -0.34 % | -0.16 % | -0.20 % |
+  | 1 / 1 | 24.4 | 12.5 | -0.46 % | -0.09 % | -0.20 % |
+  | the fastest route found | | | -0.58 % | -0.27 % | -0.40 % |
+
+  4 / 3 is faster in 34-36 mazes (up to 11 %) and slower in 0-2 (up to 0.9 %); 1 / 1
+  faster in 51-90 and slower in 17-56 (up to 3.3 %), its searches 2 % longer (4 / 3:
+  0.5 %, and none with 3 % noise). With `RACE_ACCEL` 2500 and chains at 480 the same,
+  but for race 2.6 (+0.04 %). They were 2 and 1 by 600 random mazes (`host_tests
+  --costs`), where the two are within 4 ms. A planner by the clock itself, the last
+  row, has too little left to win.
+- `OPTIMIZE_MAX_STEPS`: one simulated 16x16 maze in 100 needed more than 300 (of the
+  523 real ones 400 left 2 short with these costs, 3 with 2 / 1).
 - Parameter defaults. SPD: practice-maze search + return 22.3 s at 400
   mm/s, 20.3 s at 500 (a 10 ms pause before sensing), 19.4 s at 600 (no
   pause), same map every time (1-cell moves

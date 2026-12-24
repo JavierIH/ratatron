@@ -139,7 +139,7 @@ root; everything else from the root):
   `--control` prints the speed control's numbers on the simulated robot
   (straights, the straight after a turn's yaw, turns and curves at several
   speeds), for tuning gains away from it; `--costs [FAST CURVE]` times the speed run's routes for several
-  planner costs over random mazes (how `FAST_COST_*` were chosen);
+  planner costs over random mazes (`FAST_COST_*`; the real ones decided);
   `--timing` counts the planner's work (states popped) in each decision
   the search's legs make on the way, on 16x16 and on the practice maze
   (the robot prints the worst one's time and pops after a run);
@@ -382,8 +382,8 @@ search leg; the dump comes when the run ends).
     each asks the encoders for 90 + `CURVE_SLIP` (v/480)^2 deg (sideways slip).
   - Search legs decide each cell inside it with its three walls in view, at
     most `SEARCH_LEG_SPEED_MAX` (450); no curves in the search.
-  - Planner: `FAST_COST_TURN` 1 (a curve costs half a cell), which needs
-    `OPTIMIZE_MAX_STEPS` 800 (400 left 3 of 520 real mazes short) in the search's OPTIM phase.
+  - Planner: a race pays 4 a cell and 3 a curve (`FAST_COST_*`, by the 523 real mazes),
+    which needs `OPTIMIZE_MAX_STEPS` 800 (400 leaves 2 of them short) in the search's OPTIM phase.
 - Memory: the map and planner are sized for 16x16 in every build
   (`PRACTICE_MAZE` only changes the goal). With the tools (`practice`,
   `dev`): RAM 80.1 % (~4.0 KB left for the stack, ~1.5 KB of it

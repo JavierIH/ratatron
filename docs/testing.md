@@ -25,7 +25,7 @@ look at the recording before going on.
    add 52 on the emulated chip). `ACCEL 3000 TURNTICKS 403 KP 8.00 KD 0.60`, or
    `DEFAULTS`: they are saved with the map and survive the flash.
 2. **A search.** `ERASE`, `HOME`, `LOG 2`, `MODE 1`, `START`: `End: OK`, ~31
-   actions, `late 0`, the map as drawn, cost 24. The `front aligned` lines go
+   actions, `late 0`, the map as drawn, cost 54. The `front aligned` lines go
    both ways (64 of 65 went backwards before). Every move's line ends with what
    the robot has learnt, `light=COUNTS front=STOP/CURVEmm`; by the recordings,
    here: light 0 to 15 (counts the sides read over home's: negative, walls that

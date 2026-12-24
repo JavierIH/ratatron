@@ -339,7 +339,7 @@ static void test_planner_basics(void){
     CHECK_EQ(cells, 5);
     CHECK_EQ(turns[4], 0);
 
-    // Optimal in time: to (3,3), a staircase (6 cells, 5 curves) beats a detour (8 cells, 2 turns).
+    // Optimal in time: to (3,3), a detour (8 cells, 2 curves) beats a staircase (6 cells, 5 curves)...
     truth_reset(1);
     truth_set_wall(0, 0, NORTH, 0);     // staircase N E N E N E
     truth_set_wall(0, 1, EAST, 0);
@@ -354,21 +354,26 @@ static void test_planner_basics(void){
     truth_set_wall(1, 4, EAST, 0);
     truth_set_wall(2, 4, EAST, 0);
     truth_set_wall(3, 4, SOUTH, 0);     // ...and down into (3,3)
-    truth_load_into_map();
     maze_set_goal(3, 3, 3, 3);
     maze_goal_cells(&goal);
-    maze_plan_to(&goal, PLAN_VERIFIED, FAST, cost);
-    CHECK_EQ(cost[maze_state(0, 0, NORTH)], 6 * FAST_COST_CELL + 5 * FAST_COST_TURN);
-    CHECK(maze_route(cost, 0, 0, NORTH, PLAN_VERIFIED, FAST, &turn, turns, PATH_MAX_CELLS, &cells));
-    CHECK_EQ(turn, 0);
-    CHECK_EQ(cells, 6);
     static const int8_t staircase[6] = {1, -1, 1, -1, 1, 0}, detour[8] = {0, 0, 0, 1, 0, 0, 1, 0};
-    for(uint8_t i = 0; i < cells; i++) CHECK_EQ(turns[i], staircase[i]);
-    // The planner prices a chained curve as any other, but chains run at CURVE_CHAIN_SPEED: this 5-curve staircase
-    // is now a little slower than the detour (2.37 against 2.21 s). Over random mazes no other cost pair does better
-    // by more than 0.3 % (host_tests --costs), so the planner keeps its costs; the staircase stays within 10 %.
-    CHECK(route_seconds(staircase, 6, PARAM_FAST_SPEED, PARAM_CURVE_SPEED) < 1.1f * route_seconds(detour, 8,
-                                                                                    PARAM_FAST_SPEED, PARAM_CURVE_SPEED));
+    static const int8_t four[6] = {1, -1, 1, 0, -1, 0};
+    for(int k = 0; k < 2; k++){
+        if(k){                          // ...but not a way as short with 4
+            truth_set_wall(2, 2, EAST, 0);
+            truth_set_wall(3, 2, NORTH, 0);
+        }
+        truth_load_into_map();
+        maze_plan_to(&goal, PLAN_VERIFIED, FAST, cost);
+        CHECK(maze_route(cost, 0, 0, NORTH, PLAN_VERIFIED, FAST, &turn, turns, PATH_MAX_CELLS, &cells));
+        CHECK_EQ(turn, 0);
+        CHECK_EQ(cells, k ? 6 : 8);
+        CHECK(cells <= 8 && memcmp(turns, k ? four : detour, cells) == 0);
+    }
+    // The clock says the same at full speed (chains run at CURVE_CHAIN_SPEED); at 800/300 and 900/400 one of the two loses 2 %.
+    const float t = route_seconds(detour, 8, PARAM_FAST_SPEED, PARAM_CURVE_SPEED);
+    CHECK(t < route_seconds(staircase, 6, PARAM_FAST_SPEED, PARAM_CURVE_SPEED));
+    CHECK(t > route_seconds(four, 6, PARAM_FAST_SPEED, PARAM_CURVE_SPEED));
 }
 
 // SPFA against an independent Dijkstra on random evidence maps; the best actions must realise the planned cost.

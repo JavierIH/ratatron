@@ -328,11 +328,12 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   are short), and with sensor noise its maps are right more often (96/93 %
   at 1/3 % noise, against 63/31 %). A version that also curved in the search
   (30 % faster) was dropped: the user wants curves only in the speed run.
-- Speed-run planner costs: with smooth curves a turn costs half a cell
-  (`FAST_COST_TURN` 1): fastest in `host_tests --costs` at every speed tried,
-  0.2-2% faster than pricing it as a stop-and-turn. The cheap turns make
-  more routes tie, so the search's OPTIM phase needs a larger budget
-  (`OPTIMIZE_MAX_STEPS` 800: 400 left 3 of the 520 real mazes short).
+- Races' planner costs: 4 a cell and 3 a curve (`FAST_COST_*`), the best pair on
+  the 523 real mazes at the three races' speeds (`measurements.md`). The time is not
+  really a sum of cells and curves (long straights run faster, chains of curves
+  slower), but planning by the clock itself would gain only 0.1-0.25 % more. The
+  search's OPTIM phase needs a large budget for it (`OPTIMIZE_MAX_STEPS` 800: 400
+  leaves 2 of them short).
 
 ## Health checks and clock
 
