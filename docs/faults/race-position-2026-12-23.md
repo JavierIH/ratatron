@@ -4,7 +4,8 @@ Why the races of 11-17 ran 10-30 mm off the line on a staircase the simulator
 drove within 5 mm, found in the recordings of the real races, and the rules
 the firmware follows since. Three kinds of numbers, kept apart: measured on
 the robot (section 1), its recordings read again by the new firmware (3) and
-simulated (4). Nothing here has run on the robot yet (9).
+simulated (4). Nothing here has run on the robot yet (9). In the tables, `develop`
+is that of before, 64aaa1e; all of this is in it since 12-24.
 
 Signs: lateral > 0 is left of the line, late > 0 a curve that starts after the
 place it should.
@@ -191,7 +192,8 @@ the way back, and touches:
 And the whole cycle from a blank flash, each map by the robot's own search: 523 searches
 and 1569 races, none failed, no touch. The 128 mazes that the races' new costs and the
 search's clock change (12-24, `measurements.md`), again with them: none of the 512 failed,
-no touch, 1.2 / 0.5 / 0.7 % sooner, and the searches of over 5 minutes from 20 to 9.
+no touch, 1.2 / 0.5 / 0.7 % sooner, and the searches of over 5 minutes from 20 to 9. And
+the 102 where the posts act most, with the three changes of section 6: none of 408.
 
 It is the kinder of the two: its curves turn what the encoders say (section 8), one
 like the next. The fast one scatters them, and still loses 0.45 % there and back.
