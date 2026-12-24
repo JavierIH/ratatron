@@ -101,9 +101,12 @@ The numbers behind the constants that docs/design.md does not already give
   -0.8 at 600 (10), -2.4 at 300 (22) (medians; -20 at 5000, one), and the
   heading against the walls changed +0.1 deg at 900 (sd 2.1), +0.3 at 800.
   The run-up is what slipped on 11-17: at 3000 to 900 the right wheel
-  counted 50-70 mm/s more at 500-700 mm/s, the PWM not at its limit. It
-  is not always so (+0.5 deg, sd 3.8, on 16 earlier straights): the floor
-  and the wheels decide, so `TUNE RACE_ACCEL` is there to look for its limit
+  counted 50-70 mm/s more at 500-700 mm/s, the PWM not at its limit. A softer
+  launch would not help: the encoders' heading goes from 2.5-2.8 to 5.5-7.7 deg
+  40 to 100 mm after the start (three races), from where the side readings jump
+  1.3-2.3 mm: the centring asks for a turn there that the wheels make and the
+  robot does not. It is not always so (+0.5 deg, sd 3.8, on 16 earlier
+  straights): the floor and the wheels decide, so `TUNE RACE_ACCEL` is there to look for its limit
   between 2000 and 3000 and goes once found. Time over 600 routes of random
   mazes (host): braking at 3000 -1.5 % (2.4 17.34 -> 17.07 s, 2.5 13.98 ->
   13.76, 2.6 13.34 -> 13.14); a run-up at 2500 another -1.1 %, at 3000 -1.8 %.
