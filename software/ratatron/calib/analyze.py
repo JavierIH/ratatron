@@ -42,6 +42,9 @@ FRONT_CENTRED_MM = 88.0
 FRONT_FAR_MM, FRONT_FAR_GAIN, FRONT_FAR_MAX_MM = 150.0, 0.35, 200.0
 # Side readings move ~1 mm per degree of yaw (sensors at the nose); fitted on the ring, 2026-09-26.
 SIDE_LEVER_MM = 55.0        # per radian
+POST_NEAR_MM = 8.0          # as in robot_config.h: a post reads this much nearer than a wall
+POST_MAX_MM = 45            # seen for longer it is a wall...
+POST_MAX_OFF_MM = 40        # ...and the robot cannot be much farther off the centre line without touching
 
 
 # ---- Loading ----------------------------------------------------------------------------
@@ -330,6 +333,24 @@ def side_errors(rec, upto):
     return out
 
 
+def posts_passed(rec, fwd, upto):
+    """The posts passed with that side open before and after: [(mm travelled, side, mm left of the centre line by it)]."""
+    lane, track, out = rec.number("lane_mm", 168), rec.number("side_track_mm", 130), []
+    for side, sign, centre in (("sl", 1, rec.number("center_l", lane / 2)), ("sr", -1, rec.number("center_r", lane / 2))):
+        since, mm = None, [rec.ir_mm(side, r) for r in rec.data["raw_" + side][:upto]]
+        for i, d in enumerate(mm):
+            if d is not None and d < track:
+                since = i if since is None else since
+                continue
+            if since and fwd[i] - fwd[since] < POST_MAX_MM:
+                k = min(range(since, i), key=mm.__getitem__)
+                off = sign * (centre - POST_NEAR_MM - mm[k])
+                if abs(off) < POST_MAX_OFF_MM:
+                    out.append((fwd[k], side, off))
+            since = None
+    return sorted(out)
+
+
 def centring_profile(rec, errors, fwd, step_mm=45, band_mm=1.5):
     """The lateral error by distance (the mean in every step_mm, placed where
     the robot was IR_DELAY_MS before the reading) and the zero crossings with
@@ -387,6 +408,10 @@ def analyze_straight_controlled(rec, out):
         out.append("  " + centring_profile(rec, errors, fwd))
         heading = [ref_r[i] for i, _ in errors]
         out.append("  heading asked by the centring: %+.1f .. %+.1f deg" % (min(heading), max(heading)))
+    posts = posts_passed(rec, fwd, end)
+    if posts:       # one that reads farther than on the centre line says nothing to the robot: in brackets
+        out.append("  posts, mm left of the centre line: " + ", ".join(
+            ("%.0f mm %s %+.0f" if (e > 0) == (s == "sl") else "%.0f mm %s (%+.0f)") % (at, s[1].upper(), e) for at, s, e in posts))
     out.append("  turn the encoders measured at the end: %+.2f deg" % rot[-1])
     measured = rec.note_value("measured")
     if measured:

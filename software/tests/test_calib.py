@@ -168,6 +168,26 @@ class TestCalibAnalyze(unittest.TestCase):
         self.assertAlmostEqual(number(r"2nd half ([-+\d.]+) \+-", text), 0, delta=1.0)
         self.assertAlmostEqual(number(r"WHEEL_TICKS_PER_MM ([\d.]+)", text), 539.5 * tpm / 543, delta=0.02)
 
+    def test_posts_of_a_straight(self):
+        # 3 cells with no side walls, 20 mm left of the centre line and back on it by the end; the first cell has one, left.
+        rows, tpm, posts = [], 9.05, (106.0, 286.0, 466.0)
+        for i in range(600):
+            at = min(540.0, i * 0.9)
+            y = 20.0 * max(0.0, 1 - at / 400.0)
+            post = any(abs(at - p) < 7 for p in posts)
+            left = 84 - y if at < 60 else 76 - y if post else 250
+            on = at < 540.0
+            rows.append((at * tpm, at * tpm, 500 if on else 0, 500 if on else 0, 0, 0,
+                         fl_raw_for(left, SL_CAL), fl_raw_for(76 + y if post else 250, SR_CAL), at * 10, 0))
+        text = ca.report([save_new(self.tmp.name, "straight 3 450", 2, rows)])
+        seen = re.findall(r"(\d+) mm ([LR]) (\(?)([-+]\d+)", re.search(r"posts, .*", text).group(0))
+        self.assertEqual([s[1] for s in seen], ["L", "R"] * 3 if seen[0][1] == "L" else ["R", "L"] * 3)
+        for at, side, far, off in seen:
+            true = 20.0 * max(0.0, 1 - float(at) / 400.0)
+            self.assertAlmostEqual(float(off), true, delta=2)
+            if true > 2:
+                self.assertEqual(far, "(" if side == "R" else "")
+
     def test_controlled_turns(self):
         # Four 90 deg turns, the encoders exactly on the reference; 352 deg measured.
         rows, tpm, mpd = [], 9.05, 400 / 90 / 9.05
