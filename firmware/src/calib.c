@@ -209,7 +209,7 @@ static void dump(void){
     }
     if(!wait_slot()) goto interrupted;
     print("@D END result=%s samples=%u\n", outcome, count);
-    print("CAL: %u samples sent (%s)\n", count, description);
+    uart_flush(1000);       // the queue is full by now: what is sent next would be dropped
     return;
 
 interrupted:

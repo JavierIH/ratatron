@@ -148,6 +148,7 @@ static void cmd_status(const char *args){
           (unsigned long)ft->erase_ms, (unsigned long)ft->hsi_restarts);
     motion_leg_timing_report();
     if(app_run_active()) return;    // the planner buffers belong to the run
+    uart_wait_space(500);           // the queue holds 8 lines, this is the 8th
     uint8_t g[4];
     maze_get_goal(g);
     uint16_t cost = search_fast_path_cost();
