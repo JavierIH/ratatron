@@ -3,7 +3,9 @@ firmware's path.c and control.c (firmware/test/host/replay.c) read what the
 robot read in its CAL RUN races recorded without them, and at each curve what
 they would have changed is taken off what the side walls showed after it (a
 curve that starts 1 mm later ends 1 mm farther out, 1 deg of heading is
-~2.6 mm). usage: ratatron rules [CSV ...]   (default: every race in software/calib_data/)"""
+~2.6 mm). --light: as if a venue's light added that many counts to every IR
+reading (at home the darkest ones are 20-27, always).
+usage: ratatron rules [--light COUNTS] [CSV ...]   (default: every race in software/calib_data/)"""
 import collections
 import glob
 import math
@@ -16,7 +18,7 @@ from .. import paths
 from . import analyze
 
 HOST = os.path.join(paths.FIRMWARE, "test", "host")
-SWITCHES = (("every rule", 1, 40, 1), ("FRONT_CURVE 0", 1, 0, 1), ("CARRY 0", 0, 40, 1), ("STEER_DRIFT 0", 1, 40, 0),
+SWITCHES = (("every rule", 1, 25, 1), ("FRONT_CURVE 0", 1, 0, 1), ("CARRY 0", 0, 25, 1), ("STEER_DRIFT 0", 1, 25, 0),
             ("none", 0, 0, 0))
 EXIT_MM = 147.0     # mm of lateral per radian of heading at a curve's end, as the sides read it (steer_config_t exit_lever_mm)
 
@@ -27,9 +29,9 @@ def build():
     subprocess.run(["make", "-s", "-C", HOST, "build/replay"], check=True)
 
 
-def convert(path):
+def convert(path, light=0):
     """(header, rows) for replay.c: the route, the curves' constants, then every ms the reference (mm, deg), the encoders'
-    mm and the four IR in mm. None if it has no curves or was recorded with the rules on."""
+    mm and the four IR in mm, `light` counts brighter. None if it has no curves or was recorded with the rules on."""
     rec = analyze.load(path)
     number = rec.number
     if rec.n < 10 or number("carry", 0.0) or number("front_curve_mm", 0.0):
@@ -55,7 +57,7 @@ def convert(path):
     header = "%s %.0f %.0f %.2f %.2f %.2f %.0f 8.0 0.6" % (route, v, chain, number("curve_angle", 90.0),
                                                           number("curve_slip", 0.0), pre_slip, v0)
     ir = [[min(max(mm, 0.0), 300.0) if mm is not None else 300.0
-           for mm in (rec.ir_mm(s, x) for x in rec.data["raw_" + s])] for s in ("fl", "fr", "sl", "sr")]
+           for mm in (rec.ir_mm(s, x + light) for x in rec.data["raw_" + s])] for s in ("fl", "fr", "sl", "sr")]
     rows, base = [], fwd[on[0]] - ref_f[on[0]]
     for i in range(on[0], end):
         for ms in range(int(rec.period)):
@@ -70,13 +72,14 @@ def convert(path):
 
 
 def replay(races, carry, front, drift):
-    """Every curve of `races` ({name: convert()}) with these switches."""
-    out = []
+    """Every curve of `races` ({name: convert()}) with these switches; what the front pair reads off, learnt over each day."""
+    out, day, learnt = [], "", "0"
     for name, (header, rows, later) in races.items():
-        text = "%s %g %g %g\n%s\n" % (header, carry, front, drift, rows)
+        day, learnt = name[:10], learnt if name[:10] == day else "0"
+        text = "%s %g %g %g %s\n%s\n" % (header, carry, front, drift, learnt, rows)
         run = subprocess.run([os.path.join(HOST, "build", "replay")], input=text, capture_output=True, text=True, check=True)
-        out += [Curve(name, int(n), int(d), later, *map(float, rest))
-                for n, d, *rest in (line.split() for line in run.stdout.splitlines())]
+        *curves, (_, learnt) = (line.split() for line in run.stdout.splitlines())
+        out += [Curve(name, int(n), int(d), later, *map(float, rest)) for n, d, *rest in curves]
     return out
 
 
@@ -86,6 +89,7 @@ def left_off(c):
 
 
 def rms(values):
+    values = list(values)
     return math.sqrt(sum(v * v for v in values) / len(values)) if values else float("nan")
 
 
@@ -93,21 +97,35 @@ def usable(c):
     return abs(c.after) < 24.9 and abs(c.held) < 6.0        # past the centring's clamp, or a robot already crooked: no
 
 
+def table(files, light=0):
+    """{switches' name: every usable curve of the races in `files` with them}, the IR `light` counts brighter. Where each
+    curve ended is what the walls showed, as it was read."""
+    races = {os.path.basename(f): c for f, c in ((f, convert(f)) for f in files) if c}
+    seen = {c[:2]: c for c in replay(races, 0, 0, 0) if usable(c)}
+    if light:
+        races = {os.path.basename(f): c for f, c in ((f, convert(f, light)) for f in files) if c}
+    return {name: [c._replace(held=seen[c[:2]].held, after=seen[c[:2]].after, at=seen[c[:2]].at)
+                   for c in replay(races, *how) if c[:2] in seen] for name, *how in SWITCHES}
+
+
 def main(argv):
     if argv and argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
+    light = 0
+    if len(argv) > 1 and argv[0] == "--light":
+        light, argv = int(argv[1]), argv[2:]
     build()
-    files = argv or sorted(glob.glob(os.path.join(paths.SOFTWARE, "calib_data", "*_run.csv")))
-    races = {os.path.basename(f): c for f, c in ((f, convert(f)) for f in files) if c}
+    curves = table(argv or sorted(glob.glob(os.path.join(paths.SOFTWARE, "calib_data", "*_run.csv"))), light)
+    races = {c.race for c in curves["none"]}
     if not races:
         sys.exit("!! no race with curves recorded without the rules")
     days = [""] + sorted({n[:10] for n in races})
-    table = {name: [c for c in replay(races, *how) if usable(c)] for name, *how in SWITCHES}
-    print("mm off the line after a curve, rms (curves over 15 mm); %d races, %d curves" % (len(races), len(table["none"])))
+    print("mm off the line after a curve, rms (curves over 15 mm); %d races, %d curves%s"
+          % (len(races), len(curves["none"]), ", %d counts of light added" % light if light else ""))
     print("%-16s" % "" + "".join("%18s" % (d or "all") for d in days))
     for name, value in [("as recorded", lambda c: c.after)] + [(n, left_off) for n, *_ in SWITCHES]:
-        row = [[value(c) for c in table.get(name, table["none"]) if c.race.startswith(d)] for d in days]
+        row = [[value(c) for c in curves.get(name, curves["none"]) if c.race.startswith(d)] for d in days]
         print("%-16s" % name + "".join("%12.1f (%3d)" % (rms(v), sum(abs(x) > 15 for x in v)) for v in row))
     return 0
 

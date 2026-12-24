@@ -13,22 +13,31 @@ from ratatron.calib import rules  # noqa: E402
 
 
 class RealRaces(unittest.TestCase):
-    def test_every_rule_brings_the_real_curves_closer(self):
+    @classmethod
+    def setUpClass(cls):
         rules.build()
-        files = sorted(glob.glob(os.path.join(paths.SOFTWARE, "calib_data", "2026-*_run.csv")))
-        races = {os.path.basename(f): c for f, c in ((f, rules.convert(f)) for f in files) if c}
-        self.assertGreaterEqual(len(races), 57)
-        off = {}
-        for name, *how in rules.SWITCHES:
-            curves = [c for c in rules.replay(races, *how) if rules.usable(c)]
-            self.assertGreater(len(curves), 200)
-            off[name] = rules.rms([rules.left_off(c) for c in curves])
-        recorded = rules.rms([c.after for c in curves])
+        cls.files = sorted(glob.glob(os.path.join(paths.SOFTWARE, "calib_data", "2026-*_run.csv")))
+
+    def left(self, light=0):
+        """mm rms off the line after a curve: as recorded and with each set of rules."""
+        table = rules.table(self.files, light)
+        self.assertGreaterEqual(len({c.race for c in table["none"]}), 55)
+        self.assertGreater(min(map(len, table.values())), 200)
+        return rules.rms([c.after for c in table["none"]]), {n: rules.rms(map(rules.left_off, c)) for n, c in table.items()}
+
+    def test_every_rule_brings_the_real_curves_closer(self):
+        recorded, off = self.left()
         self.assertGreater(recorded, 11.0)
-        self.assertLess(off["every rule"], 6.0)         # mm rms off the line after a curve
+        self.assertLess(off["every rule"], 6.0)
         for name in ("FRONT_CURVE 0", "CARRY 0", "STEER_DRIFT 0"):
             self.assertGreater(off[name], off["every rule"] + 1.0, name)
         self.assertGreater(off["none"], 11.0)
+
+    def test_a_brighter_venue(self):
+        """50 counts more make the wall ahead read 14 mm nearer: the rules learn it from where the curves end."""
+        _, off = self.left(light=50)
+        self.assertLess(off["every rule"], 8.0)
+        self.assertLess(off["every rule"], off["FRONT_CURVE 0"])
 
 
 if __name__ == "__main__":
