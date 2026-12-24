@@ -144,8 +144,9 @@ race is 17.5 s to the goal.
    wall must stay `end=IR` within 1 mm on layout D at 600.
 3. **The races are at the hardware's limits.** Straights: the motors
    hold ~937 mm/s (`FAST` 900). Curves: ~480 by the motors, less by the
-   grip. `ACCEL` 3000: 5000 slipped. The planner's costs are measured
-   (`review.md`, step 2): 2/1 picks the best route in 198 of 200. What
+   grip. `ACCEL` 3000: 5000 slipped. The planner's costs are measured on the
+   523 real mazes (4 and 3 since 12-24, `measurements.md`): planning by the clock
+   itself would gain 0.1-0.25 % more. What
    would still gain is diagonals, which the user dropped. Since 12-23, by
    what it gives to race 2.6 in simulation:
    - braking at 3000 and the position rules, -2.2 % (done, to validate);
@@ -167,9 +168,9 @@ race is 17.5 s to the goal.
 ## Order
 
 1. The robot session (robustness 1): done 11-13. The next one, 12-23's
-   races: the plan of `docs/testing.md`, then merge `race-speed`.
+   races: the plan of `docs/testing.md`, then merge `race-speed-lean`.
 2. The large maze (robustness 2), then one way to search (simplicity 1)
    and the legs' speed (efficiency 2).
-3. `OPTIM` (efficiency 1): decided 11-13 with the rules, 800 stays.
+3. `OPTIM` (efficiency 1): done 12-24, 240 s from START.
 4. After the next competition: the logs (robustness 3), race 2.6, the
    stress tools, the neutral knobs.
