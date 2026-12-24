@@ -235,16 +235,18 @@ The numbers behind the constants that docs/design.md does not already give
   detector: no false alarm, and the posts that say something agree with the wall
   on the other side within 1-4 mm.
 - What they are worth, simulated (the posts 5 mm nearer, the side sensors
-  averaging over their period), runs that fail without -> with them:
+  averaging over their period), runs that fail without -> with them; in the rows
+  of 3156 and 9468, half on seeds never used to choose the rule:
 
   | | without | with |
   |---|---|---|
   | searches, a turn in place off by 1.5 deg (sd), 1578 | 21 | 0 |
-  | by 2.5 | 47 | 1 |
-  | by 3.4, as the recorded ones | 76 | 8 |
-  | races to the goal, 4734 | 30 | 7 |
-  | there and back | 105 | 19 |
-  | there and back, irregular curves on a floor that turns the robot | 471 | 265 |
+  | by 2.5, 1578 | 47 | 1 |
+  | by 3.4, as the recorded ones, 3156 | 134 | 9 |
+  | races to the goal, 9468 | 70 | 17 |
+  | there and back | 208 | 43 |
+  | irregular curves on a floor that turns the robot, to the goal, 9468 | 504 | 264 |
+  | there and back | 953 | 518 |
 
   No time lost or won. With the posts flush with the walls 77 -> 19 there and
   back, 8 mm nearer 155 -> 28. `STEER_POST_MM` (irregular robots, 3156 races): 0
@@ -273,10 +275,17 @@ The numbers behind the constants that docs/design.md does not already give
   right ones, 4.6 against 2.9 (17 and 15). Without the posts (above) it is what
   most limits a large maze: simulated searches fail 0.8 % at 1.5 deg a turn, 2.4 at
   2.5 and 3.9 at 3.4 (1052 each), nearly all where there are no side walls for 2
-  cells or more after it; with them 0, 0.1 and 0.5 %. After the 180 at the goal a
-  race's way back starts 3 deg off whatever it stopped at. Gentler ones may slip
-  less but cost search time (`TACCEL 2500` 7 %, 3500 3 %), and with the posts there
-  is little left to win. With the scale off (no posts, 2104 each, 1.5 deg sd) 0.6 %
+  cells or more after it; with them 0, 0.1 and 0.3 %. After the 180 at the goal a
+  race's way back starts 3 deg off whatever it stopped at. It is made in the turn
+  itself: braking before it leaves <= 1-1.4 deg at 300-450 mm/s (the measure in
+  it), the launch <= 1.5, and the wall that was ahead already reads it at rest (SL
+  1.25-1.45 mm per deg, SR 0.65-0.9). Per turn, not per degree: the 360 ones
+  repeat within 1. The logs of the real searches agree: 3.3 deg rms at the next stop
+  at a wall (32 turns with no side wall in between; 2.3 with one, 269). The yaw let
+  pass at a wall (`SQUARE_TOL_MM`, 1.1-1.8 deg rms) goes through the turn, too
+  little to be worth folding in (3.3 -> 3.1). Gentler turns may slip less but cost
+  search time (`TACCEL 2500` 7 %, 3500 3 %), and with the posts there is little
+  left to win. With the scale off (no posts, 2104 each, 1.5 deg sd) 0.6 %
   fail with it right, 2.0-2.5 % with it 2 % off, 4.7-5.8 % with it 4 % off.
   Learning it on the way, from the corridor after each turn, kept it at 1 % whatever the floor,
   but gains nothing on the recorded turns (3.86 -> 3.78 deg rms): not put in.

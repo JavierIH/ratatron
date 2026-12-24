@@ -46,8 +46,8 @@ Without the robot:
   to 99.4 % of the searches end well (develop 10 to 94 %), the races nearly as at
   home. Where there are no side walls the posts passed centre the robot (12-24):
   recorded ones say it within 1-4 mm; simulated with turns that miss as the
-  recorded ones, the searches that fail go from 4.8 to 0.5 %, the races that do not
-  get there and back from 2.2 to 0.4 %. Not on the robot yet. Next: the plan of `docs/testing.md`, then delete
+  recorded ones, the searches that fail go from 4.2 to 0.3 %, the races that do not
+  get there and back from 2.2 to 0.45 %. Not on the robot yet. Next: the plan of `docs/testing.md`, then delete
   what showed nothing and the knobs, and merge.
 
 - Issue 22, review of 10-22 and audit of 11-11 (`docs/review.md`, last
