@@ -110,7 +110,7 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   turn in place leaves: one that was off crosses the line by up to half of it and
   comes back from the second post on. It only centres: the posts are never asked
   how far along the track the robot is. The log line of a move without walls
-  says `yaw=DEG/posts`; `TUNE POSTS 0`, the heading held as before.
+  says `yaw=DEG/posts`.
 - Side walls after a straight are read on the way in, `SIDE_PASS_MM` before
   its end, where the angled beams hit the middle of the walls (`sides=` in
   the log), five samples `WALL_SAMPLE_MS` apart (three sensor readings).
@@ -180,18 +180,16 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   curve ends, each trusted by its noise (a Kalman filter of one value), and
   `steer_hold()` goes back to it no faster than the centring turns (in one
   step, 15 deg read as `SLIPPED`). Only curves use it: on a straight the wall
-  follower needs no yaw. The races before were `TUNE CARRY 0`, `FRONT_CURVE
-  0`, `STEER_DRIFT 0`, `CURVE_PRE_SLIP 7`. `ratatron rules` checks them on
-  the recordings of real races, without a simulator.
+  follower needs no yaw. `ratatron rules` checks them on the recordings of
+  the races before, each on and off, without a simulator.
 - Tuning the curves: `CAL CURVE [+-1] [mm/s]` from a cell centre (one cell, a
-  curve, one cell; best with side walls and a front wall in the last cell; with
-  `TUNE FRONT_CURVE 0`, or a wall ahead of the curve moves its start),
+  curve, one cell; best with side walls and a front wall in the last cell;
+  none ahead in the curve's own, or it moves the start),
   then `software/ratatron/calib/analyze.py` reports where the side walls put the robot after
   the curve (wide = it started late) and where the front wall moved the
   stop, and suggests `CURVE_ANGLE` (FL - FR at the end; noisy, average
   several). `CURVE_PRE`/`CURVE_POST` (mm more straight before and after a
-  curve) were deleted 11-16, never moved from 0 since 09-27: the sideways
-  slip goes in `CURVE_PRE_SLIP`. The side readings of this maze carry a
+  curve) were deleted 11-16, never moved from 0 since 09-27. The side readings of this maze carry a
   per-cell bias of up to ~7 mm (a wall slightly off, SL/SR references), which
   looks like a curve exiting wide or inside: judge the exit from left and
   right curves between cells with walls on both sides (the bias flips sign
@@ -229,7 +227,7 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   displacement (sideways slip), not the heading. Never tune curves live on
   a full-speed staircase: calibrate them on single curves with a straight
   after (the centring recovers there).
-  The displacement is compensated by starting each curve later: `pre` +=
+  Until 12-23 the displacement was compensated by starting each curve later: `pre` +=
   `CURVE_PRE_SLIP` (v^2 - V0^2) / (480^2 - V0^2) mm above `CURVE_PRE_V0`
   (300). On E, lateral at the last straight's first reading (09-26 22:53 and
   09-27 00:47, TURNTICKS 403 the second time), slip 0: 300 -6.2/+5.4, 400
