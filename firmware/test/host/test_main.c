@@ -1489,9 +1489,23 @@ static void test_steering_pd(void){
     CHECK(fabsf(s.heading - before) < 0.001f);
     // The D term: the error growing 1 mm turns KD deg more.
     steer_reset(&s);
-    steer_step(&s, &k, 84.0f, 84.0f, dt, ds, 1.0f);
-    steer_step(&s, &k, 83.0f, 85.0f, dt, ds, 1.0f);
-    CHECK(fabsf(s.heading - (k.kd * 1.0f + k.kp * 1.0f * dt)) < 0.001f);
+    for(int i = 0; i <= 10; i++) steer_step(&s, &k, 84.0f - 0.1f * (float)i, 84.0f + 0.1f * (float)i, dt, ds, 1.0f);
+    CHECK(fabsf(s.heading - (k.kd * 1.0f + k.kp * 5.5f * dt)) < 0.001f);
+    // The side in use catches a post after a crooked turn (a simulated search that ended in a false slip, 700 deg/s asked
+    // for; a real straight of 10-08, 1039): no faster than the robot follows, 400 deg/s.
+    steer_config_t robot = k;
+    robot.kp = PARAM_KP;
+    robot.kd = PARAM_KD;
+    robot.average_steps = STEER_AVERAGE_MS;
+    steer_reset(&s);
+    const float post[5] = {105.0f, 100.0f, 94.0f, 89.0f, 62.0f};
+    float fastest = 0.0f;
+    for(int i = 0; i < 80; i++){
+        const float was = s.heading;
+        steer_step(&s, &robot, 250.0f, post[i / 16], dt, ds, 1.0f);
+        fastest = fmaxf(fastest, fabsf(s.heading - was) / dt);
+    }
+    CHECK(fastest > 399.0f && fastest < 401.0f);
     // A wall's end: the right reading jumps away and reads edges; the left wall alone keeps the heading.
     steer_reset(&s);
     for(int i = 0; i < 20; i++) steer_step(&s, &k, 84.0f, 84.0f, dt, ds, 1.0f);

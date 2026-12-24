@@ -318,7 +318,10 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
     s->hist[s->slot] = raw;
     s->slot = (uint8_t)((s->slot + 1u) % n);
     const float error = s->sum / (float)n;
-    s->heading += gain * (k->kp * error * dt + k->kd * (error - s->error));    // > 0: to the right
+    // Twice what KP asks for at the clamp (400 deg/s) and no more: a reading that jumps asked for 1000, and the wheels, at
+    // their limit, fell 15 deg behind: a false slip (10-08).
+    const float most = 2.0f * k->kp * k->error_max_mm * dt;
+    s->heading += clampf(gain * (k->kp * error * dt + k->kd * (error - s->error)), -most, most);    // > 0: to the right
     s->error = error;
     if(s->seen) s->read += ds;
     else{

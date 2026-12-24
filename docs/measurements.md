@@ -265,6 +265,8 @@ The numbers behind the constants that docs/design.md does not already give
   218 -> 233 (p 0.12), the lamp 147 -> 152 of 3156 (p 0.46). At 90, 127 and 180 mm
   (other seeds): searches 12 -> 5, 7 and 4 of 4208, races with the lamp 134 -> 152,
   141 and 144 of 3156.
+- The centring turns the robot at 400 deg/s at most: on the recordings, what it
+  follows (`docs/faults/centring.md`, section 13).
 - `CURVE_CHAIN_SPEED` 400 is from before the carry and the drift: with them,
   chains at 480 (`TUNE CURVE_CHAIN 480`, to try on the robot) finish as often
   in simulation (526 real mazes, 3 robots each: 98.5 % there and back, 98.8 %

@@ -441,4 +441,42 @@ Flashed 11-13, layout I with a wall east of (0,0)
   heading into the wall: `end=WALL` at 114 mm, touching. No turn leaves
   the robot like that; only a placement by hand does.
 
-Nothing open.
+## 13. A side that jumps nearer: the limit on the turn rate (12-24)
+
+Section 11 drops a side that jumps away; one that jumps nearer goes on counting,
+as a crooked start closes in by 13-20 mm per sensor period. It can be a post too.
+In simulation (the turns in place missing as the recorded ones do) that ended
+half of the few searches that still failed, 3 of 6 in 4208, without touching
+anything: leaving crooked after a turn, the beam of the only side in use finds a
+post (`japan2003`: SR 105, 94, 89, 62 mm, a sensor period each), `KD` takes it for
+a robot thrown sideways and asks for 18 deg within 24 ms, 700 deg/s; the wheels
+saturate, the robot falls 15 deg behind, `MOVE_SLIPPED`, 27-71 mm from where it
+started.
+
+What the robot follows, by its own recordings (the 68 `CAL STRAIGHT` since 10-05,
+all with these gains; the rate asked for over 16 ms):
+
+| asked for | straights | behind, mean | most |
+|---|---|---|---|
+| up to 400 deg/s | 58 | 3.2 deg | 5.5 |
+| more | 10 | 6.9 | 15.5, the `SLIPPED` of section 10 (1039 deg/s) |
+
+So option 3 of section 10, on top of section 11: `steer_step()` never asks for
+more than twice what `KP` does at the error's clamp, 400 deg/s. Nothing real is
+cut: 30 deg crooked at 450 mm/s, the whole of `KP` and `KD` is 335.
+
+Simulated, runs that fail without -> with it, on seeds not used to choose it:
+
+| | runs | without | with |
+|---|---|---|---|
+| searches | 4208 | 6 | 3 |
+| with +200 counts on every other square of 8 x 8 cells | 1052 | 124 | 80 |
+| with a lamp of 200 counts to the east | 1052 | 24 | 4 |
+| races there and back, at home | 14202 | 55 | 59 |
+| with irregular curves on a floor that turns the robot | 14202 | 770 | 805 |
+| with the lamp | 3156 | 152 | 144 |
+
+The races change by chance alone: those mended are as many as those spoilt (p 0.13
+to 0.54), nearly all on the way back, and as many reach the goal. With 200 deg/s as the
+limit 5 searches of 4208 fail, with 600, 3. `KP` moves it along. Not on the robot yet: its 14 straights of November,
+with section 11 in, asked for 178 at most.

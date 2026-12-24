@@ -62,10 +62,13 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   rotation reference turns at `KP` deg/s per mm off-centre plus `KD` deg per
   mm the error changes, so it keeps turning while the robot is off-centre
   and no yaw has to be learned. Both walls: their average; one: that one;
-  none: the heading is held, until a post is passed (below). Readings averaged over one sensor period
-  (`STEER_AVERAGE_MS` 16: they step ~2 mm every ~16 ms), the error clamped
-  at `STEER_ERROR_MAX_MM` (25), no derivative across a change of walls (a
-  new reference). A side whose reading goes `STEER_JUMP_MM` (8) farther
+  none: the heading is held, until a post is passed (below). Readings averaged
+  over one sensor period (`STEER_AVERAGE_MS` 16: they step ~2 mm every ~16 ms),
+  the error clamped at `STEER_ERROR_MAX_MM` (25), no derivative across a change
+  of walls (a new reference), and the turn at 400 deg/s, twice what `KP` asks for
+  at that clamp: past it the wheels do not follow, and 15 deg behind is a slip
+  (`docs/faults/centring.md`, section 13). A side whose reading goes
+  `STEER_JUMP_MM` (8) farther
   within 2 ms (a wall's end) stops counting until it reads steady over
   `STEER_HOLD_MM` (20) mm, and so does a wall that appears: the edges of
   a wall read short and long for ~5-16 mm (`docs/faults/centring.md`,

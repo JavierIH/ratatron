@@ -351,10 +351,11 @@ search leg; the dump comes when the run ends).
     within 15 mm of one); the side IR answer in 0-8 ms on in-place turns,
     20-24 in motion.
   - Centring: the classic wall follower, a PD on the turn rate (`KP` deg/s
-    per mm off-centre, `KD` deg per mm the error changes): no yaw to learn,
-    no delay to predict. Test centring changes with crooked (30-35 deg) and
-    off-centre starts too, not only with the few degrees a turn leaves: the
-    old controller passed those and ran a crooked robot along a wall.
+    per mm off-centre, `KD` deg per mm the error changes; 400 deg/s at most, the
+    robot follows no more): no yaw to learn, no delay to predict. Test centring
+    changes with crooked (30-35 deg) and off-centre starts too, not only with the
+    few degrees a turn leaves: the old controller passed those and ran a crooked
+    robot along a wall.
   - Another light or other walls than home's (12-24; not yet on the robot):
     between two walls SL + SR says how much brighter or darker the sides read, and
     `ir_mm()` takes it off the four sensors (`ir_as_home()`, `TUNE LIGHT 0`: not),
@@ -387,8 +388,8 @@ search leg; the dump comes when the run ends).
 - Memory: the map and planner are sized for 16x16 in every build
   (`PRACTICE_MAZE` only changes the goal). With the tools (`practice`,
   `dev`): RAM 80.1 % (~4.0 KB left for the stack, ~1.5 KB of it
-  used), flash 97.6 % of 62 KB (1.5 KB left); `competition`: RAM 48.4 %,
-  flash 88.5 % (7.1 KB left).
+  used), flash 97.7 % of 62 KB (1.4 KB left); `competition`: RAM 48.4 %,
+  flash 88.6 % (7.1 KB left).
   Keep that headroom: report sizes after every change,
   reuse buffers (the search's legs borrow the speed run's route buffer).
 - Health checks and clock (details in `docs/design.md`): `STATUS` shows the
