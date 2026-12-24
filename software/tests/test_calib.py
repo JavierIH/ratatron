@@ -410,6 +410,17 @@ class TestCalibAnalyze(unittest.TestCase):
         self.assertAlmostEqual(number(r"left  n +\d+  mean ([-+\d.]+)", text), 1.3, delta=0.1)
         self.assertEqual(number(r"all   n +(\d+)", text), 10)
         self.assertAlmostEqual(number(r"TURNTICKS 403 -> (\d+)", text), 395, delta=1)
+        self.assertNotIn("TACCEL", text)
+        # Another search in the same log with gentler turns, that miss by a third: each on its own.
+        with open(path) as f:
+            first = f.read()
+        with open(path, "w") as f:
+            f.write("0.0\t<\tSPD 600 TURN 500 TACCEL 5000 TURNTICKS 403 KP 8.00\n" + first + "99.0\t<\tTACCEL=2500 deg/s2\n"
+                    + re.sub(r"yaw=(-?[\d.]+)", lambda m: "yaw=%.2f" % (float(m.group(1)) / 3), first))
+        both = ca.turns([path]).split(" TACCEL ")
+        self.assertEqual([part[:4] for part in both[1:]], ["5000", "2500"])
+        self.assertEqual(both[1].splitlines()[1:], text.splitlines()[1:])
+        self.assertAlmostEqual(number(r"all .* sd ([\d.]+)", both[2]), number(r"all .* sd ([\d.]+)", text) / 3, delta=0.1)
 
     def test_the_light_is_taken_off(self):
         rec = ca.Recording("", "NOISE", {"ir_cal_fr": "-0.00000003535f, 0.0001995f, -0.3834f, 317.6f"}, [], {})

@@ -1019,36 +1019,45 @@ def delays(paths):
 TURN_LINE = re.compile(r"turn (?:right|left): \S+deg of (-?\d+) end=\S+ TURNTICKS=(\d+)")
 MOVE_LINE = re.compile(r"(explore|forward|route) \d+.*?: end=")
 YAW = re.compile(r" yaw=(-?[\d.]+)/(\d+)mm")
+TACCEL = re.compile(r"TACCEL=(\d+)|TACCEL (\d+) TURNTICKS")     # set, or in STATUS
 
 
 def turns(paths):
     """--turns: what the turns in place of a session's logs (LOG 2) missed by, as the side walls of the move after each
-    say (`yaw=`, at least 60 mm of wall), and the TURNTICKS that would centre them."""
-    missed, ticks = {"right": [], "left": []}, None
+    say (`yaw=`, at least 60 mm of wall), and the TURNTICKS that would centre them; apart for each TACCEL, if there were more
+    than one."""
+    by_accel, ticks, accel = {}, None, "?"
     for path in paths:
         quarters = 0
         with open(path, errors="replace") as log:
             for line in log:
-                turn, move, yaw = TURN_LINE.search(line), MOVE_LINE.search(line), YAW.search(line)
+                turn, move, yaw, change = (r.search(line) for r in (TURN_LINE, MOVE_LINE, YAW, TACCEL))
+                if change:
+                    accel = change.group(1) or change.group(2)
                 if turn:
                     quarters += round(int(turn.group(1)) / 90)
                     ticks = int(turn.group(2))
                 elif move:
                     if quarters and yaw and move.group(1) != "route" and int(yaw.group(2)) >= 60:
+                        missed = by_accel.setdefault(accel, {"right": [], "left": []})
                         missed["right" if quarters > 0 else "left"].append(float(yaw.group(1)) / quarters)
                     quarters = 0
-    every = missed["right"] + missed["left"]
-    if len(every) < 2:
-        return "no turns with side walls after them (LOG 2, a search)"
     out = ["What each turn in place missed by, per 90 deg (> 0: too far)"]
-    for side, seen in missed.items():
-        if seen:
-            out.append("  %-5s n %3d  mean %+.1f  sd %.1f deg" % (side, len(seen), mean(seen), stdev(seen)))
-    scale, error = mean(every), stdev(every) / math.sqrt(len(every))
-    out.append("  all   n %3d  mean %+.1f +- %.1f deg: %s" % (
-        len(every), scale, error, "TURNTICKS %d is right" % ticks if abs(scale) < max(2 * error, 0.5)
-        else "TURNTICKS %d -> %.0f" % (ticks, ticks * 90 / (90 + scale))))
-    return "\n".join(out)
+    for accel, missed in by_accel.items():
+        every = missed["right"] + missed["left"]
+        if len(every) < 2:
+            continue
+        if len(by_accel) > 1:
+            out.append(" TACCEL %s" % accel)
+        for side, seen in missed.items():
+            if seen:
+                out.append("  %-5s n %3d  mean %+.1f  sd %.1f deg" % (side, len(seen), mean(seen), stdev(seen)))
+        scale, sd = mean(every), stdev(every)
+        error = sd / math.sqrt(len(every))
+        out.append("  all   n %3d  mean %+.1f +- %.1f  sd %.1f deg: %s" % (
+            len(every), scale, error, sd, "TURNTICKS %d is right" % ticks if abs(scale) < max(2 * error, 0.5)
+            else "TURNTICKS %d -> %.0f" % (ticks, ticks * 90 / (90 + scale))))
+    return "\n".join(out) if len(out) > 1 else "no turns with side walls after them (LOG 2, a search)"
 
 
 def main(argv=None):
