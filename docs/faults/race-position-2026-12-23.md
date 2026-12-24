@@ -321,6 +321,10 @@ The times do not change. With all of them on, each rule off in turn (fast simula
 | the light | 6 / 17 | 97 / 189 | 50 / 98 | 274 / 516 | 7 / 11 | 9 / 15 |
 | what the front pair reads off | 5 / 9 | 75 / 153 | 4 / 11 | 3 / 6 | 4 / 12 | 15 / 19 |
 
+The last one needs a stronger light to show: with +200 counts, 7 / 14 of 4734 with
+it and 18 / 61 without. In searches the light alone does the work there: 3 of 1578
+fail with +100 counts and 229 without it, 1 and 180 on walls x0.85.
+
 The posts' rule is what the side walls do, not the correction along the track by wall
 ends and posts that the user left out (09-27). That one needs *when* a post passes, within
 a couple of ms, from a sensor that answers every 16 and 20-24 late; this one only
