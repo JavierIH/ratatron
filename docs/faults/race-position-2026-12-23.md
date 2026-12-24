@@ -152,6 +152,20 @@ worst case for the rule of section 6. The robots with irregular curves do worst;
 recordings say this one is not among them: 5.4 mm after a curve against the 4.8 of
 the simulated robots' curves alone, and 6.6, 8.4 and 9.5 of the irregular ones'.
 
+**A constant wrong for the robot** (a sensor moved, a tyre worn), 526 mazes, races not
+to the goal / not there and back. Only the wheels' difference counts, and the
+recordings gave it twice within 0.0005 (`design.md`): measure it again after changing
+a tyre.
+
+| `WHEEL_DIFF` off by | -0.003 | -0.002 | -0.001 | 0 | +0.001 | +0.002 | +0.003 |
+|---|---|---|---|---|---|---|---|
+| of 3156 | 43 / 77 | 25 / 34 | 8 / 12 | 9 / 14 | 10 / 18 | 14 / 31 | 30 / 68 |
+
+The others, of 1578 (5 / 5 with all of them right): the IR's delay 6 ms off, 7 / 17 and
+4 / 7; a side's centre 4 mm off, 0-4 / 3-8; `TICKS_MM` 0.5 % off, 4-5 / 7-12; the left
+motor's gain 10 % off, 3 / 8; curves 2 deg off, 4 / 8-12. In searches none of them, the
+wheels 0.004 off included (523 to 526 of 526 end well).
+
 **ratasim** (MuJoCo, the front pair as the robot's, races 2.4 to 2.6 one after
 the other, each maze until its first failure). Failed on the way to the goal + on
 the way back, and touches:
