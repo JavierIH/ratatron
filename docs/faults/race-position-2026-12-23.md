@@ -210,6 +210,7 @@ The three without one are made up (`torture`, `zigzag`, `wiggly1`) and do not fi
 the 7 minutes. With the races' new costs and the search's clock (12-24,
 `measurements.md`) the best time goes from -6.0 to -6.3 %; and drawing the robots' errors
 again, 501 mazes with some race against 523, 78.4 % of the races against 99.8 and -5.7 %.
+Starting by race 2.5 or 2.6, not 2.4: 0.8 % more, in the mazes whose search is long.
 
 ## 5. In another light, on other walls
 
@@ -438,7 +439,8 @@ a couple of ms, from a sensor that answers every 16 and 20-24 late; this one onl
   and the searches do not notice: 66 -> 64 of 1578 fail without the posts, 1 -> 4
   with them.
 - Routes chosen by the time they take with the acceleration in it, not by cells
-  and turns (523 real mazes): 0.1 to 0.6 % sooner. Or that prefer cells with a
+  and turns (523 real mazes): 0.1 to 0.6 % sooner. Half of it came with two other
+  costs, 4 and 3 (12-24, `docs/measurements.md`). Or that prefer cells with a
   side wall: 18 of the 523 have 5 or more bare cells in a row, 12 with half a
   cell's penalty, 0.1 % slower.
 
