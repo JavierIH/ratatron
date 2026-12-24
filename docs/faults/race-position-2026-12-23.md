@@ -153,13 +153,16 @@ recordings say this one is not among them: 5.4 mm after a curve against the 4.8 
 the simulated robots' curves alone, and 6.6, 8.4 and 9.5 of the irregular ones'.
 
 **ratasim** (MuJoCo, the front pair as the robot's, races 2.4 to 2.6 one after
-the other, each maze until its first failure). Failed on the way to the goal +
-on the way back:
+the other, each maze until its first failure). Failed on the way to the goal + on
+the way back, and touches:
 
 | | develop | this | time to the goal, 2.4 / 2.5 / 2.6 |
 |---|---|---|---|
-| 523 mazes | 10 + 4 of 1557 | 0 + 4 of 1567 | -1.7 / -2.8 / -2.9 % |
-| 105, wheels that slip more (`--slip 6`) | 6 + 1 of 304 | 2 + 1 of 313 | -1.8 / -2.8 / -3.0 % |
+| 523 mazes | 10 + 4 of 1557, 21 | 0 of 1569, 0 | -1.3 / -1.9 / -2.0 % |
+| 105, wheels that slip more (`--slip 6`) | 6 + 1 of 304, 10 | 0 of 315, 0 | the same |
+
+It is the kinder of the two: its curves turn what the encoders say (section 8), one
+like the next. The fast one scatters them, and still loses 0.45 % there and back.
 
 ## 5. In another light, on other walls
 
@@ -235,10 +238,10 @@ failed, touches:
 
 | | develop | 12-23 | this |
 |---|---|---|---|
-| +100 counts | 1, 3 | 11, 31 | 0, 1 |
+| +100 counts | 1, 3 | 11, 31 | 0, 0 |
 | +200 counts | | | 0, 0 |
 | walls x0.85 | 4, 13 | | 0, 0 |
-| walls x1.15 | 2, 3 | | 0, 1 |
+| walls x1.15 | 2, 3 | | 0, 0 |
 
 What is left is light that changes along the way: a lamp from one side, or the sun
 on part of the maze. Past its edge at 200 counts a wall read alone is 18 mm off
