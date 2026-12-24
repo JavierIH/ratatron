@@ -207,7 +207,7 @@ void steer_keep(steer_t *s, const steer_config_t *k, float expected){
     s->curved = 1;
     s->expected = expected;
     // Parallel to the walls: the correction under way was for the corridor left behind (path_carry() takes what is left).
-    s->kept = k->drift_deg > 0.0f ? s->parallel : clampf(s->heading, -k->keep_deg, k->keep_deg);
+    s->kept = s->parallel;
 }
 
 float steer_hold(steer_t *s, const steer_config_t *k, float dt){
@@ -292,14 +292,13 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
     if(s->seen) s->swept += s->heading * ds;
     const float error_r = sr_mm - k->center_r_mm, error_l = k->center_l_mm - sl_mm;
     // Between two walls SL + SR is the same wherever the robot is: what it still lacks is light, or walls that reflect more.
-    if(k->light_mm <= 0.0f) s->light = 0.0f;
-    else if(walls == STEER_WALL_BOTH && ds > 0.0f){
+    if(walls == STEER_WALL_BOTH && ds > 0.0f){
         s->lit = fminf(s->lit + ds, k->light_mm);       // the mean so far, then that of the last light_mm
         s->light += (error_l - error_r) * k->light_per_mm * ds / s->lit;
     }
     const float post = side_post(s, k, 0, sl_mm, left) + side_post(s, k, 1, sr_mm, right);
     if(walls == STEER_WALL_NONE){
-        if(k->post_mm > 0.0f) steer_posts(s, k, post, dt, ds, gain);
+        steer_posts(s, k, post, dt, ds, gain);
         return s->heading;
     }
     const float raw = clampf(walls == STEER_WALL_BOTH ? 0.5f * (error_r + error_l) : right ? error_r : error_l,

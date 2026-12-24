@@ -115,7 +115,6 @@ static steer_config_t steer_cfg = {
     .jump_mm = STEER_JUMP_MM,
     .hold_mm = STEER_HOLD_MM,
     .average_steps = STEER_AVERAGE_MS,      // ms: one step each
-    .keep_deg = STEER_CURVE_KEEP_DEG,
     .drift_deg = STEER_DRIFT_DEG,
     .noise_mm = STEER_NOISE_MM,
     .exit_mm = STEER_EXIT_MM,
@@ -131,21 +130,13 @@ static steer_config_t steer_cfg = {
 static float ir_delay = IR_DELAY_MS;            // ms
 static float front_track = FRONT_TRACK_MM;      // mm
 static float front_ref = FRONT_TRACK_REF_MM;    // mm
-static float align_ref = FRONT_WALL_REF_MM;     // mm
-static float race_accel = RACE_ACCEL_MM_S2;     // mm/s^2
-static float carry = 1.0f;                      // share of the lateral error before a curve carried past it (path_carry())
-static float front_curve = CURVE_FRONT_MAX_MM;  // mm
-static float front_learn = FRONT_LEARN;         // share
 static float curve_long, stop_long;             // mm the front pair reads long before a curve and at a stop, as learnt
 static uint8_t at_front;                        // stopped where the wall ahead says...
 static volatile int8_t front_turn;              // ...and turned there: the way, for the next move's first side reading
 static float late_margin = SEARCH_LATE_MARGIN_MM;   // mm
 static float settle_mm = SETTLE_MM, settle_deg = SETTLE_DEG;
-static float curve_chain = CURVE_CHAIN_SPEED;   // mm/s
 static float curve_radius = CURVE_RADIUS_MM, curve_ramp = CURVE_RAMP_MM, curve_angle = CURVE_ANGLE_DEG;
 static float curve_slip = CURVE_SLIP_DEG;   // deg more at CURVE_SLIP_VREF_MM_S
-static float curve_pre_slip = CURVE_PRE_SLIP_MM;    // mm more `pre` at CURVE_SLIP_VREF_MM_S...
-static float curve_pre_v0 = CURVE_PRE_V0_MM_S;      // ...and none up to this speed
 // Fault injection (TUNE MOTOR_SCALE): the motors get this share of the PWM asked, as with a low battery.
 static float motor_scale = 1.0f;
 
@@ -163,7 +154,7 @@ static uint8_t steer_blind;         // centring suspended by a curve (SysTick)
 // said where to turn, reads long (past the clamp: lost, no lesson).
 static void learn_front(float *reads_long, int8_t turn){
     if(fabsf(steer.first) < steer_cfg.error_max_mm)
-        *reads_long += front_learn * (float)turn * (steer.first - steer.expected);
+        *reads_long += FRONT_LEARN * (float)turn * (steer.first - steer.expected);
 }
 
 // NMI (sysclock.c): the crystal failed and every timing is off: stop driving and end the run.
@@ -212,7 +203,7 @@ void motion_tick_1ms(void){
         const path_steer_t how = path_steer(&run, fwd_actual(), fwd_at_ir());
         if(how.hold){
             if(!steer_blind){
-                path_carry(&run, carry * steer.error);      // the last one known in this corridor (0: no walls or posts)
+                path_carry(&run, steer.error);      // the last one known in this corridor (0: no walls or posts)
                 steer_keep(&steer, &steer_cfg, (float)run.dir * run.late);
             }
             steer_blind = 1;
@@ -406,10 +397,8 @@ static move_result_t back_up(float traveled){
 static uint8_t curve_from_tuning(curve_t *c){
     if(!curve_setup(c, curve_radius, curve_ramp, curve_angle, CELL_MM)) return 0;
     c->slip_k = curve_slip / (CURVE_SLIP_VREF_MM_S * CURVE_SLIP_VREF_MM_S);
-    c->pre_k = curve_pre_slip / (CURVE_SLIP_VREF_MM_S * CURVE_SLIP_VREF_MM_S - curve_pre_v0 * curve_pre_v0);
-    c->pre_v0 = curve_pre_v0;
     c->chain_min = CURVE_CHAIN_MIN;
-    c->chain_v = curve_chain;
+    c->chain_v = CURVE_CHAIN_SPEED;
     return 1;
 }
 
@@ -528,7 +517,7 @@ static void curve_by_front(float ir_at){
     const float fl = ir_mm(IR_FL), fr = ir_mm(IR_FR);
     if(fabsf(fl - fr - (float)FRONT_SQUARE_OFFSET_MM) > FRONT_IR_MAX_DIFF_MM) return;
     __disable_irq();        // SysTick steps the path
-    path_front(&run, ir_at, 0.5f * (fl + fr), align_ref + curve_long, front_curve);
+    path_front(&run, ir_at, 0.5f * (fl + fr), (float)FRONT_WALL_REF_MM + curve_long);
     __enable_irq();
 }
 
@@ -544,7 +533,7 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
     if(!curve_from_tuning(&curve)
        || !path_start(&run, path, &curve, CELL_MM, (float)cruise_speed,
                       fminf((float)curve_speed, curve_speed_limit(&curve)),
-                      ex ? (float)params.accel : fminf((float)params.accel, race_accel), (float)params.accel)){
+                      ex ? (float)params.accel : fminf((float)params.accel, RACE_ACCEL_MM_S2), (float)params.accel)){
         print("!! invalid route\n");
         return MOVE_LOST;
     }
@@ -784,7 +773,7 @@ void motion_align_front(void){
     fr = ir_mm(IR_FR);
     if(fl >= WALL_DETECT_MM || fr >= WALL_DETECT_MM) return;
     if(fabsf(fl - fr - (float)FRONT_SQUARE_OFFSET_MM) > FRONT_IR_MAX_DIFF_MM) return;
-    const float error_mm = 0.5f * (fl + fr) - align_ref - stop_long;
+    const float error_mm = 0.5f * (fl + fr) - (float)FRONT_WALL_REF_MM - stop_long;
     if(fabsf(error_mm) > ALIGN_MAX_MM) return;
     at_front = 1;
     if(fabsf(error_mm) <= ALIGN_DEADBAND_MM) return;
@@ -883,18 +872,9 @@ static const tunable_t TUNABLES[] = {
     {"CENTER_L", &steer_cfg.center_l_mm, 40.0f, 130.0f, 1},
     {"CENTER_R", &steer_cfg.center_r_mm, 40.0f, 130.0f, 1},
     {"STEER_JUMP", &steer_cfg.jump_mm, 2.0f, 100.0f, 0},
-    {"STEER_HOLD", &steer_cfg.hold_mm, 0.0f, 60.0f, 0},     // 0: no hold, the centring before 10-22
-    {"STEER_DRIFT", &steer_cfg.drift_deg, 0.0f, 5.0f, 1},   // 0: a curve keeps the offset about 0, as before 12-23
-    {"LIGHT", &steer_cfg.light_mm, 0.0f, 10000.0f, 0},      // 0: none taken off, as before 12-24
-    {"POSTS", &steer_cfg.post_mm, 0.0f, 1000.0f, 0},        // 0: straight on where there are no walls, as before 12-24
     {"IR_DELAY", &ir_delay, 0.0f, IR_DELAY_MAX, 0},
     {"FRONT_TRACK", &front_track, 100.0f, 250.0f, 0},
     {"FRONT_REF", &front_ref, 60.0f, 130.0f, 1},
-    {"ALIGN_REF", &align_ref, 60.0f, 130.0f, 1},            // 94: the alignment before 12-23
-    {"RACE_ACCEL", &race_accel, 500.0f, 3000.0f, 0},
-    {"CARRY", &carry, 0.0f, 2.0f, 2},                       // 0: none, as before 12-23
-    {"FRONT_CURVE", &front_curve, 0.0f, 80.0f, 0},          // 0: none, as before 12-23
-    {"FRONT_LEARN", &front_learn, 0.0f, 1.0f, 2},           // 0: the references as they are
     {"WHEEL_DIFF", &control_cfg.wheel_diff, -0.05f, 0.05f, 3},
     {"TICKS_MM", &control_cfg.ticks_per_mm, 8.5f, 9.6f, 3},
     {"LATE_MARGIN", &late_margin, 0.0f, 60.0f, 0},
@@ -902,9 +882,6 @@ static const tunable_t TUNABLES[] = {
     {"CURVE_RAMP", &curve_ramp, 1.0f, 120.0f, 1},
     {"CURVE_ANGLE", &curve_angle, 80.0f, 100.0f, 2},
     {"CURVE_SLIP", &curve_slip, 0.0f, 8.0f, 2},
-    {"CURVE_PRE_SLIP", &curve_pre_slip, -20.0f, 20.0f, 1},
-    {"CURVE_PRE_V0", &curve_pre_v0, 0.0f, 400.0f, 0},
-    {"CURVE_CHAIN", &curve_chain, 300.0f, 480.0f, 0},
     {"MOTOR_SCALE", &motor_scale, 0.5f, 1.0f, 2},
 };
 
@@ -920,11 +897,6 @@ void motion_curve_info(uint8_t line){
               format_fixed(a, sizeof(a), c.radius, 1), format_fixed(b, sizeof(b), c.ramp, 1),
               format_fixed(d, sizeof(d), c.angle, 2), format_fixed(f, sizeof(f), curve_slip, 2),
               format_fixed(e, sizeof(e), c.length, 1), (int)curve_speed_limit(&c));
-    }
-    else if(line == 2){
-        print("@D INFO curve_pre_slip=%s curve_pre_v0=%d steer_jump_mm=%d steer_hold_mm=%d carry=%s front_curve_mm=%d\n",
-              format_fixed(a, sizeof(a), curve_pre_slip, 1), (int)curve_pre_v0, (int)steer_cfg.jump_mm,
-              (int)steer_cfg.hold_mm, format_fixed(b, sizeof(b), carry, 2), (int)front_curve);
     }
     else{
         // WHEEL_DIFF in millionths: format_fixed() stops at 3 decimals.
@@ -970,7 +942,7 @@ void motion_tune_set(const char *name, float value){
             char len[12], pre[12], post[12], deg[12];
             const float vc = fminf((float)params.curve_speed, curve_speed_limit(&c));
             print("curve: %smm, straight before %s and after %smm, %s encoder deg at %d mm/s\n",
-                  format_fixed(len, sizeof(len), c.length, 1), format_fixed(pre, sizeof(pre), c.pre + c.pre_k * fmaxf(vc * vc - c.pre_v0 * c.pre_v0, 0.0f), 1),
+                  format_fixed(len, sizeof(len), c.length, 1), format_fixed(pre, sizeof(pre), c.pre, 1),
                   format_fixed(post, sizeof(post), c.post, 1),
                   format_fixed(deg, sizeof(deg), c.angle + c.slip_k * vc * vc, 2), (int)vc);
         }

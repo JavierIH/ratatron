@@ -161,7 +161,7 @@ static sim_result_t run(const plant_t *p, float mm, float speed, float accel, fl
         .kp = kp, .kd = kd, .track_mm = SIDE_WALL_TRACK_MM, .center_l_mm = LANE_WIDTH_MM / 2.0f,
         .center_r_mm = LANE_WIDTH_MM / 2.0f,
         .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM,
-        .average_steps = STEER_AVERAGE_MS, .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG,
+        .average_steps = STEER_AVERAGE_MS, .drift_deg = STEER_DRIFT_DEG,
         .noise_mm = STEER_NOISE_MM, .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
         .light_mm = LIGHT_MEAN_MM, .light_per_mm = LIGHT_PER_MM,
         .post_mm = STEER_POST_MM, .post_near_mm = STEER_POST_NEAR_MM,
@@ -448,7 +448,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
                     pr.by_front = 0;
                 }
             }
-            if(p->walls_ahead) path_front(&pr, fwd_at_ir, held_front + p->front_long, FRONT_WALL_REF_MM + front_long, CURVE_FRONT_MAX_MM);
+            if(p->walls_ahead) path_front(&pr, fwd_at_ir, held_front + p->front_long, FRONT_WALL_REF_MM + front_long);
         }
         control_step(&c, &k, &fwd, &rot, heading, dl, dr, dt);
         if(abs(c.pwm_l) > r.pwm_max) r.pwm_max = abs(c.pwm_l);
@@ -508,7 +508,7 @@ path_result_t sim_path_walls(const plant_t *p, const run_path_t *path, const cur
         .kp = kp, .kd = kd, .track_mm = SIDE_WALL_TRACK_MM, .center_l_mm = LANE_WIDTH_MM / 2.0f,
         .center_r_mm = LANE_WIDTH_MM / 2.0f, .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM,
         .hold_mm = STEER_HOLD_MM, .average_steps = STEER_AVERAGE_MS,
-        .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG, .noise_mm = STEER_NOISE_MM,
+        .drift_deg = STEER_DRIFT_DEG, .noise_mm = STEER_NOISE_MM,
         .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
         .light_mm = LIGHT_MEAN_MM, .light_per_mm = LIGHT_PER_MM,
         .post_mm = STEER_POST_MM, .post_near_mm = STEER_POST_NEAR_MM,

@@ -90,14 +90,13 @@ typedef struct {
     float jump_mm;          // a side reading this much farther than 2 ms before (a wall's end) stops counting...
     float hold_mm;          // ...until it reads steady over this many mm travelled; so does a wall that appears
     uint8_t average_steps;  // side readings averaged over this many steps (<= STEER_AVERAGE_MAX)
-    float keep_deg;         // drift_deg 0 (as before 12-23): a curve keeps at most this of the heading offset; else...
-    float drift_deg;        // ...it goes parallel to the walls, at a heading that drifts this much a curve...
+    float drift_deg;        // a curve goes parallel to the walls, at a heading that drifts this much a curve...
     float noise_mm;         // ...and shows in the lateral error along a corridor, known within this much...
     float exit_mm;          // ...and in the one each curve leaves, within this much,
     float exit_lever_mm;    // which is this many mm per radian of it
-    float light_mm;         // mm between two walls over which the light is averaged (0: none)
+    float light_mm;         // mm between two walls over which the light is averaged
     float light_per_mm;     // counts of it for each mm SL + SR reads short
-    float post_mm;          // with no side wall, the posts passed bring the robot back to the centre line over this (0: straight on)
+    float post_mm;          // with no side wall, the posts passed bring the robot back to the centre line over this
     float post_near_mm;     // a post reads this much nearer than a wall
 } steer_config_t;
 
