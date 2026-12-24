@@ -32,7 +32,7 @@ Without the robot:
   with the robot's queue (`uart_queue.py` there: 8 messages, 960 bytes/s): as it is
   it never fills, and hid lines that the robot would have dropped (12-24).
 - The competition gives 7 minutes for the search and the races
-  together (the user, 11-13): the OPTIM phase stays as it is.
+  together (the user, 11-13): since 12-24 the OPTIM phase ends 240 s after START.
 - Next by `docs/roadmap.md`: the large maze (issue 11, deferred until a
   long stretch is available), then one way to search and the legs at 600.
 

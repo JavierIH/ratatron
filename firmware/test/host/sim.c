@@ -388,6 +388,10 @@ move_result_t motion_turn(int8_t quarter_turns){
 
 void motion_align_front(void){}
 
+uint16_t motion_run_seconds(void){      // since sim_reset()
+    return (uint16_t)sim_stats.seconds;
+}
+
 #ifndef SIM_ON_ROBOT    // the virtual robot has the robot's: START, STOP, step mode, LEDs
 uint8_t motion_checkpoint(void){
     return !(abort_after && sim_stats.actions >= abort_after)

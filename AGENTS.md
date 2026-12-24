@@ -382,13 +382,13 @@ search leg; the dump comes when the run ends).
     each asks the encoders for 90 + `CURVE_SLIP` (v/480)^2 deg (sideways slip).
   - Search legs decide each cell inside it with its three walls in view, at
     most `SEARCH_LEG_SPEED_MAX` (450); no curves in the search.
-  - Planner: a race pays 4 a cell and 3 a curve (`FAST_COST_*`, by the 523 real mazes),
-    which needs `OPTIMIZE_MAX_STEPS` 800 (400 leaves 2 of them short) in the search's OPTIM phase.
+  - Planner: a race pays 4 a cell and 3 a curve (`FAST_COST_*`, by the 523 real mazes).
+    The search's OPTIM phase goes home 240 s after START (`OPTIMIZE_MAX_S`), to leave time for races.
 - Memory: the map and planner are sized for 16x16 in every build
   (`PRACTICE_MAZE` only changes the goal). With the tools (`practice`,
   `dev`): RAM 80.1 % (~4.0 KB left for the stack, ~1.5 KB of it
-  used), flash 97.5 % of 62 KB (1.6 KB left); `competition`: RAM 48.4 %,
-  flash 88.4 % (7.2 KB left).
+  used), flash 97.6 % of 62 KB (1.5 KB left); `competition`: RAM 48.4 %,
+  flash 88.5 % (7.1 KB left).
   Keep that headroom: report sizes after every change,
   reuse buffers (the search's legs borrow the speed run's route buffer).
 - Health checks and clock (details in `docs/design.md`): `STATUS` shows the

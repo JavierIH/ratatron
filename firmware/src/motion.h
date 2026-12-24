@@ -64,6 +64,7 @@ static inline void motion_doubt_sides(wall_sense_t *w, uint8_t fl_seen, uint8_t 
 void motion_align_front(void);
 // Between actions: commands, pause and step mode. 0 when the run must stop.
 uint8_t motion_checkpoint(void);
+uint16_t motion_run_seconds(void);      // since the run began
 void motion_indicate(indication_t what);
 
 static inline const char *move_result_name(move_result_t r){
@@ -96,7 +97,7 @@ uint8_t motion_abort_requested(void);
 void motion_set_paused(uint8_t paused);
 void motion_set_step_mode(uint8_t on);
 uint8_t motion_step_mode(void);
-// A run starts: the light is learnt afresh (the robot may come from another place), the legs' timing starts at 0.
+// A run starts: its clock and the legs' timing at 0, the light learnt afresh (the robot may come from another place).
 void motion_begin_run(void);
 float motion_ticks_per_mm(void);        // WHEEL_TICKS_PER_MM, or TUNE TICKS_MM
 // The search legs' decisions on the way: worst planner time and pops, and how many went straight on once it was braking.

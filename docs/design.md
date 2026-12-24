@@ -331,9 +331,10 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
 - Races' planner costs: 4 a cell and 3 a curve (`FAST_COST_*`), the best pair on
   the 523 real mazes at the three races' speeds (`measurements.md`). The time is not
   really a sum of cells and curves (long straights run faster, chains of curves
-  slower), but planning by the clock itself would gain only 0.1-0.25 % more. The
-  search's OPTIM phase needs a large budget for it (`OPTIMIZE_MAX_STEPS` 800: 400
-  leaves 2 of them short).
+  slower), but planning by the clock itself would gain only 0.1-0.25 % more.
+- The search's OPTIM phase ends with the best path verified, or 240 s after START
+  (`OPTIMIZE_MAX_S`): in the 7 minutes of the competition a race more is worth more
+  than the last tenths of the path. Another search goes on from the same map.
 
 ## Health checks and clock
 

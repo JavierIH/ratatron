@@ -269,7 +269,7 @@ search_mode_t search_mode(void){
 
 typedef struct {
     phase_t phase;
-    uint16_t steps, optimize_steps;
+    uint16_t steps;
     uint8_t repairs;
     cellset_t targets;
     uint8_t reached;        // cells of the last leg the robot got to (it stopped in the last one)
@@ -289,10 +289,10 @@ static phase_step_t explore_phase(explore_t *e, uint8_t stopped){
         telemetry_activity(TM_OPTIMIZE);
     }
     if(e->phase == PH_OPTIMIZE){
-        uint8_t budget_left = e->optimize_steps < OPTIMIZE_MAX_STEPS;
-        if(!budget_left || !optimize_candidates(&e->targets)){
-            print(budget_left ? "Optimal fast path verified: returning to the start\n"
-                              : "Optimization budget spent: returning to the start\n");
+        const uint8_t in_time = motion_run_seconds() < OPTIMIZE_MAX_S;
+        if(!in_time || !optimize_candidates(&e->targets)){
+            print(in_time ? "Optimal fast path verified: returning to the start\n"
+                          : "Out of time to optimise: returning to the start\n");
             e->phase = PH_TO_START;
             telemetry_activity(TM_TO_START);
         }
@@ -319,7 +319,6 @@ static uint8_t explore_plan(explore_t *e, const wall_sense_t *w, action_t *a, ui
         e->failed = 2;
         return 0;
     }
-    if(e->phase == PH_OPTIMIZE) e->optimize_steps++;
     return 1;
 }
 
@@ -378,7 +377,6 @@ static next_move_t explore_next(const wall_sense_t *w, void *ctx){
     if(a == ACT_FORWARD && w->front == SEEN_ABSENT) return NEXT_STRAIGHT;
     // A stop here decides again at rest: one action, not two (the budget counts them).
     e->steps--;
-    if(e->phase == PH_OPTIMIZE) e->optimize_steps--;
     return NEXT_STOP;
 }
 

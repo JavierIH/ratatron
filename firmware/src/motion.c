@@ -444,11 +444,18 @@ float motion_ticks_per_mm(void){
     return control_cfg.ticks_per_mm;
 }
 
+static uint32_t run_start;      // ms
+
 // The start cell has two side walls: its first mm tell the light, whatever it was where the robot ran before.
 void motion_begin_run(void){
+    run_start = HAL_GetTick();
     steer.light = steer.lit = 0.0f;
     ir_set_light(0.0f);
     memset(&leg_timing, 0, sizeof(leg_timing));
+}
+
+uint16_t motion_run_seconds(void){
+    return (uint16_t)((HAL_GetTick() - run_start) / 1000u);
 }
 
 void motion_leg_timing_report(void){

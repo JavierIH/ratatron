@@ -313,8 +313,22 @@ The numbers behind the constants that docs/design.md does not already give
   but for race 2.6 (+0.04 %). They were 2 and 1 by 600 random mazes (`host_tests
   --costs`), where the two are within 4 ms. A planner by the clock itself, the last
   row, has too little left to win.
-- `OPTIMIZE_MAX_STEPS`: one simulated 16x16 maze in 100 needed more than 300 (of the
-  523 real ones 400 left 2 short with these costs, 3 with 2 / 1).
+- `OPTIMIZE_MAX_S` 240 (12-24; before, 800 actions past the goal): seconds after START
+  at which the search stops looking for a better path and goes home. The competition
+  gives 7 minutes for everything: simulated whole (the fast one, races while they fit),
+  the 116 real mazes whose search takes over 235 s, three robots each:
+
+  | limit | searches over 300 s | races to the goal, each | mazes without one | best time of each |
+  |---|---|---|---|---|
+  | none | 57 of 348 | 2.59 | 3 | |
+  | 270 s | 39 | 2.66 | 1 | -0.3 % |
+  | 240 s | 21 | 2.74 | 1 | -0.5 % |
+  | 210 s | 17 | 3.00 | 1 | +0.3 % |
+
+  At 240 s 12 mazes gain over 1 % (up to 22) and 3 lose it (up to 10). `japan2000` and
+  `japan2002` had no time left for a race; `torture` still has none, there is nothing to
+  cut in its 347 s. The other 410 are done before. With perfect sensing 5 of the 523
+  end short of their best path: another search goes on from there.
 - Parameter defaults. SPD: practice-maze search + return 22.3 s at 400
   mm/s, 20.3 s at 500 (a 10 ms pause before sensing), 19.4 s at 600 (no
   pause), same map every time (1-cell moves

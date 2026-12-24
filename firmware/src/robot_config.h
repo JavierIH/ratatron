@@ -148,7 +148,7 @@
 #define SEARCH_COST_TURN        1
 #define FAST_COST_CELL          4       // races: 3 curves fewer are worth 2 cells more, 2 are not (523 real mazes; 2 and 1 until 12-24)
 #define FAST_COST_TURN          3
-#define OPTIMIZE_MAX_STEPS      800     // actions after the goal to verify the best path (docs/testing.md)
+#define OPTIMIZE_MAX_S          240     // s from START; then the search goes back with the best path so far (7 minutes for it and the races)
 #define SEARCH_MAX_STEPS        2000    // hard budget of actions per run
 #define MAP_MAX_RECOVERIES      3       // "goal unreachable" map repairs allowed per run
 

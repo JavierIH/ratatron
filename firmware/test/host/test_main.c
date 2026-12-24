@@ -892,6 +892,31 @@ static void test_search_modes(void){
     maze_set_goal(GOAL_X0, GOAL_Y0, GOAL_X1, GOAL_Y1);
 }
 
+// Past OPTIMIZE_MAX_S the search goes home with the path it knows, good for a race; another search goes on from that map.
+static void test_search_out_of_time(void){
+    maze_set_goal(7, 7, 8, 8);
+    int longer = 0;
+    for(uint32_t m = 1; m <= 20; m++){
+        truth_generate(m * 7919u + 1u, 40);
+        truth_competition_goal(m);
+        maze_init();
+        params_reset();
+        fake_flash_wipe();
+        sim_reset(0.0, m);
+        search_set_home();
+        sim_stats.seconds = OPTIMIZE_MAX_S;     // the clock when it starts: spent
+        CHECK_EQ(search_explore(), RUN_OK);
+        longer += search_fast_path_cost() > true_optimum();
+        CHECK_EQ(search_fast_run(1), RUN_OK);
+        sim_reset(0.0, m);
+        CHECK_EQ(search_explore(), RUN_OK);
+        CHECK_EQ(search_fast_path_cost(), true_optimum());
+    }
+    printf("searches out of time at the goal: 20/20 home, the best path still to find in %d, found by the next search\n", longer);
+    CHECK(longer > 0);
+    maze_set_goal(GOAL_X0, GOAL_Y0, GOAL_X1, GOAL_Y1);
+}
+
 // Both hands, stopping in every cell and on straight legs: past the goal they follow the wall until STOP.
 static void test_wall_followers(void){
     maze_set_goal(7, 7, 8, 8);
@@ -2740,6 +2765,7 @@ int main(int argc, char **argv){
     test_fast_run_no_curves();
     test_race_return_curves();
     test_search_modes();
+    test_search_out_of_time();
     test_practice_maze();
     test_wall_followers();
     test_competition_mazes();
