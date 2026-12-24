@@ -46,12 +46,14 @@ In order. The first two are worth more than any new code.
    11-13: one flash, steps 1-6 of the session all passed.
 2. **A large maze.** The robot has never run more than the 4x3
    (issue 11). Two things only a long run shows:
-   - the decisions on the way. On the practice maze the worst took 4.3 ms
-     for 1024 pops (10-08); the worst on the real mazes is 5144 pops,
-     ~12 ms estimated (139 cycles a pop on the emulated chip, plus the
-     2.3 ms that decision took beyond its plan): 5.5 mm at 450 mm/s of
-     the 8 mm `SEARCH_LATE_MARGIN_MM`. `STATUS` after a search must say `late 0`;
-     if not, raise `TUNE LATE_MARGIN` before touching the planner;
+   - the decisions on the way. On the practice maze the worst took 4.3-4.6 ms
+     for 1024 pops (10-08); the worst on the real mazes is 5144 pops, ~16.5 ms
+     estimated (139 cycles a pop on the emulated chip, 1.3 ms more a decision, and
+     SysTick's third of the time): 7.5 mm at 450 mm/s of the 8 mm
+     `SEARCH_LATE_MARGIN_MM`. Simulated with that time (12-24, 41 mazes, 11594
+     decisions, 3787 pops the worst): none late to go straight on, and as many
+     searches fail as without it (3 and 4 of 1052). After a search the robot must
+     print `late 0`; if not, raise `TUNE LATE_MARGIN` before touching the planner;
    - the heading over long straights and many turns (no gyro): `LOG 2`,
      the `err=` of every stop.
 3. **Record every competition run.** The race 2.4 crash at OSHWDEM
@@ -151,8 +153,8 @@ race is 17.5 s to the goal.
    robot to the start and a new search goes on from that map.
 2. **The legs' speed.** `SEARCH_LEG_SPEED_MAX` 450 -> 600 takes the search
    from 182 to 161 s (300: 230 s). It was kept at 450 on 10-08 (robust
-   before fast). To raise it: the decisions must fit (~7.3 of the 8 mm
-   margin at 600, so `LATE_MARGIN` up first) and the stops on a front
+   before fast). To raise it: the decisions must fit (~10 mm at 600, over
+   the margin's 8, so `LATE_MARGIN` up first) and the stops on a front
    wall must stay `end=IR` within 1 mm on layout D at 600.
 3. **The races are at the hardware's limits.** Straights: the motors
    hold ~937 mm/s (`FAST` 900). Curves: ~480 by the motors, less by the

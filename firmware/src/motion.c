@@ -501,13 +501,14 @@ static void explore_step(explorer_t *ex, guard_t *g, float v, float ir_at, uint8
         leg_timing.max_us = us;
         leg_timing.max_pops = maze_plan_pops() - pops0;
     }
-    if(!run.done && run.s >= run.stop_at - v * v / (2.0f * run.brake)) leg_timing.late++;
+    const uint8_t braking = !run.done && run.s >= run.stop_at - v * v / (2.0f * run.brake);
     ex->last_l = w.left;
     ex->last_r = w.right;
     ex->samples = ex->walls_l = ex->walls_r = 0;
     ex->decided++;
     // Straight on: one cell more, unless a wall ahead already moved the end.
     if(next == NEXT_STRAIGHT && grow_path()){
+        leg_timing.late += braking;     // at a wall it stops there anyway
         g->deadline += MOVE_TIMEOUT_PER_CELL_MS;
         ex->entry += CELL_MM;
         return;

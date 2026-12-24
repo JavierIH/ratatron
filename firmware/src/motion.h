@@ -99,7 +99,7 @@ uint8_t motion_step_mode(void);
 // A run starts: the light is learnt afresh (the robot may come from another place), the legs' timing starts at 0.
 void motion_begin_run(void);
 float motion_ticks_per_mm(void);        // WHEEL_TICKS_PER_MM, or TUNE TICKS_MM
-// The search legs' decisions on the way: worst planner time and pops, and how many came late.
+// The search legs' decisions on the way: worst planner time and pops, and how many went straight on once it was braking.
 void motion_leg_timing_report(void);
 
 #endif // MOTION_H
