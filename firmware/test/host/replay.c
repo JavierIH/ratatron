@@ -105,7 +105,7 @@ int main(void){
                        (double)s.kept, (double)s.first, (double)s.first_at);
                 // Where the robot these rules drive would have ended teaches the next ones.
                 const float off = s.first + (float)dir * (asked - later) - (kept - s.kept) * (k.exit_lever_mm + s.first_at) / 57.29578f;
-                if(fabsf(s.first) < k.error_max_mm) front_long += CURVE_FRONT_LEARN * (float)r.by_front * off;
+                if(fabsf(s.first) < k.error_max_mm) front_long += FRONT_LEARN * (float)r.by_front * off;
                 waiting = 0;
             }
         }

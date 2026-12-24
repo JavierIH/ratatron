@@ -436,7 +436,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
                 heading = steer_step(&st, &now_k, held_l + lit, held_r + lit, dt, fwd.delta, how.gain);
                 if(pr.by_front && st.seen){
                     if(fabsf(st.first) < sk->error_max_mm)
-                        front_long += CURVE_FRONT_LEARN * (float)pr.by_front * (st.first - st.expected);
+                        front_long += FRONT_LEARN * (float)pr.by_front * (st.first - st.expected);
                     pr.by_front = 0;
                 }
             }

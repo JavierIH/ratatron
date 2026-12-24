@@ -132,7 +132,10 @@ static float align_ref = FRONT_WALL_REF_MM;     // mm
 static float race_accel = RACE_ACCEL_MM_S2;     // mm/s^2
 static float carry = 1.0f;                      // share of the lateral error before a curve carried past it (path_carry())
 static float front_curve = CURVE_FRONT_MAX_MM;  // mm
-static float front_long;                        // mm the front pair reads long in this light, by where the curves it moved ended
+static float front_learn = FRONT_LEARN;         // share
+static float curve_long, stop_long;             // mm the front pair reads long before a curve and at a stop, as learnt
+static uint8_t at_front;                        // stopped where the wall ahead says...
+static volatile int8_t front_turn;              // ...and turned there: the way, for the next move's first side reading
 static float late_margin = SEARCH_LATE_MARGIN_MM;   // mm
 static float settle_mm = SETTLE_MM, settle_deg = SETTLE_DEG;
 static float curve_chain = CURVE_CHAIN_SPEED;   // mm/s
@@ -152,6 +155,13 @@ static volatile uint8_t control_on, steer_on;
 static path_run_t run;
 static volatile uint8_t path_on;
 static uint8_t steer_blind;         // centring suspended by a curve (SysTick)
+
+// The first lateral error after a turn was an along-track one before it: a share of it goes to what the front pair, which
+// said where to turn, reads long (past the clamp: lost, no lesson).
+static void learn_front(float *reads_long, int8_t turn){
+    if(fabsf(steer.first) < steer_cfg.error_max_mm)
+        *reads_long += front_learn * (float)turn * (steer.first - steer.expected);
+}
 
 // NMI (sysclock.c): the crystal failed and every timing is off: stop driving and end the run.
 void clock_failure_hook(void){
@@ -214,11 +224,10 @@ void motion_tick_1ms(void){
             steer_cfg.kp = how.align ? 0.0f : params.kp;
             heading = steer_step(&steer, &steer_cfg, ir_mm(IR_SL), ir_mm(IR_SR), CONTROL_DT_S, fwd.delta, how.gain);
             ir_set_light(steer.light);
-            if(run.by_front && steer.seen){
-                // A curve that started late ended that much outside (past the clamp, lost: no lesson).
-                if(fabsf(steer.first) < steer_cfg.error_max_mm)
-                    front_long += CURVE_FRONT_LEARN * (float)run.by_front * (steer.first - steer.expected);
-                run.by_front = 0;
+            if(steer.seen){
+                if(run.by_front) learn_front(&curve_long, run.by_front);
+                else if(front_turn && steer.first_at < STEER_HOLD_MM) learn_front(&stop_long, front_turn);   // in view from the start
+                run.by_front = front_turn = 0;
             }
             static const uint8_t WALL_LEDS[4] = {0x00, 0x07, 0x38, 0x3F};   // none, right, left, both
             leds_set_mask(WALL_LEDS[steer.wall & 3u]);
@@ -244,6 +253,7 @@ static void control_begin(uint8_t steering){
     control_on = 0;
     path_on = 0;
     steer_blind = 0;
+    at_front = 0;
     move_id++;
     control_cfg.mm_per_deg = (float)params.turn_ticks / 90.0f / control_cfg.ticks_per_mm;
     steer_cfg.kp = params.kp;
@@ -503,7 +513,7 @@ static void curve_by_front(float ir_at){
     const float fl = ir_mm(IR_FL), fr = ir_mm(IR_FR);
     if(fabsf(fl - fr - (float)FRONT_SQUARE_OFFSET_MM) > FRONT_IR_MAX_DIFF_MM) return;
     __disable_irq();        // SysTick steps the path
-    path_front(&run, ir_at, 0.5f * (fl + fr), align_ref + front_long, front_curve);
+    path_front(&run, ir_at, 0.5f * (fl + fr), align_ref + curve_long, front_curve);
     __enable_irq();
 }
 
@@ -574,7 +584,7 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
         ir_seen = wall ? (uint8_t)(ir_seen < 255u ? ir_seen + 1u : ir_seen) : 0u;
         if(ir_seen >= FRONT_CONFIRM_MS && !run.done){
             // Where the robot stops centred before this wall, from the reading IR_DELAY_MS old.
-            float end = ir_at + 0.5f * (fl + fr) - front_ref;
+            float end = ir_at + 0.5f * (fl + fr) - front_ref - stop_long;
             const float soonest = run.s + v * v / (4.0f * run.brake);     // braking twice as hard
             float centre;
             if(end < expected - 0.5f * CELL_MM){
@@ -607,6 +617,7 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
         if(guard_settled(&g)) break;
     }
     control_end();
+    front_turn = 0;
     at = fwd_actual();
     if(result == MOVE_OK){
         *entered = short_stop ? stop_cell : run.path.cells;
@@ -645,8 +656,9 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
         if(run.scale_min < 0.995f) print(" pace=%d%%", (int)(100.0f * run.scale_min + 0.5f));
         // By the walls (mm read), deg the robot really pointed to the right of its encoders: what the turn before missed by.
         if(steer.read > 0.0f) print(" yaw=%s/%dmm", format_fixed2(dist, sizeof(dist), -steer_parallel(&steer)), (int)steer.read);
-        // As learnt: the light, in counts, and what the front pair reads long before a curve.
-        print(" light=%d front=%smm", (int)steer.light, format_fixed(end, sizeof(end), front_long, 1));
+        // As learnt: the light, in counts, and what the front pair reads long at a stop and before a curve.
+        print(" light=%d front=%s/%smm", (int)steer.light, format_fixed(dist, sizeof(dist), stop_long, 1),
+              format_fixed(end, sizeof(end), curve_long, 1));
         print_errors(&g);
     }
     calib_path_end(move_result_name(result));
@@ -710,6 +722,7 @@ move_result_t motion_turn(int8_t quarter_turns){
     moved = 1;
     side_pass_clear();     // the sides are other walls now
     const float deg = 90.0f * (float)quarter_turns;
+    front_turn = at_front && (quarter_turns == 1 || quarter_turns == -1) ? quarter_turns : 0;
     move_result_t r = rotate(deg, (float)params.turn_speed, &g);
     if(params.log_level >= 2){
         // Angle the encoders saw: exactly the target unless it failed.
@@ -753,10 +766,13 @@ void motion_align_front(void){
     fr = ir_mm(IR_FR);
     if(fl >= WALL_DETECT_MM || fr >= WALL_DETECT_MM) return;
     if(fabsf(fl - fr - (float)FRONT_SQUARE_OFFSET_MM) > FRONT_IR_MAX_DIFF_MM) return;
-    const float error_mm = 0.5f * (fl + fr) - align_ref;
-    if(fabsf(error_mm) <= ALIGN_DEADBAND_MM || fabsf(error_mm) > ALIGN_MAX_MM) return;
+    const float error_mm = 0.5f * (fl + fr) - align_ref - stop_long;
+    if(fabsf(error_mm) > ALIGN_MAX_MM) return;
+    at_front = 1;
+    if(fabsf(error_mm) <= ALIGN_DEADBAND_MM) return;
     guard_t g;
     move_result_t r = drive(error_mm, ALIGN_SPEED, &g);     // farther than expected: forward
+    at_front = r == MOVE_OK;
     if(params.log_level >= 2){
         char e[12];
         print("front aligned: err=%smm%s%s", format_fixed2(e, sizeof(e), error_mm),
@@ -859,6 +875,7 @@ static const tunable_t TUNABLES[] = {
     {"RACE_ACCEL", &race_accel, 500.0f, 3000.0f, 0},
     {"CARRY", &carry, 0.0f, 2.0f, 2},                       // 0: none, as before 12-23
     {"FRONT_CURVE", &front_curve, 0.0f, 80.0f, 0},          // 0: none, as before 12-23
+    {"FRONT_LEARN", &front_learn, 0.0f, 1.0f, 2},           // 0: the references as they are
     {"WHEEL_DIFF", &control_cfg.wheel_diff, -0.05f, 0.05f, 3},
     {"TICKS_MM", &control_cfg.ticks_per_mm, 8.5f, 9.6f, 3},
     {"LATE_MARGIN", &late_margin, 0.0f, 60.0f, 0},
@@ -893,9 +910,10 @@ void motion_curve_info(uint8_t line){
     else{
         // WHEEL_DIFF in millionths: format_fixed() stops at 3 decimals.
         const float ppm = control_cfg.wheel_diff * 1e6f;
-        print("@D INFO curve_pre=%s curve_post=%s wheel_diff_ppm=%d light=%d front_long=%s\n",
+        print("@D INFO curve_pre=%s curve_post=%s wheel_diff_ppm=%d light=%d stop_long=%s curve_long=%s\n",
               format_fixed(a, sizeof(a), c.pre, 1), format_fixed(b, sizeof(b), c.post, 1),
-              (int)(ppm + (ppm < 0.0f ? -0.5f : 0.5f)), (int)steer.light, format_fixed(e, sizeof(e), front_long, 1));
+              (int)(ppm + (ppm < 0.0f ? -0.5f : 0.5f)), (int)steer.light, format_fixed(d, sizeof(d), stop_long, 1),
+              format_fixed(e, sizeof(e), curve_long, 1));
     }
 }
 
