@@ -413,9 +413,14 @@ class TestCalibAnalyze(unittest.TestCase):
 
     def test_the_light_is_taken_off(self):
         rec = ca.Recording("", "NOISE", {"ir_cal_fr": "-0.00000003535f, 0.0001995f, -0.3834f, 317.6f"}, [], {})
-        dark = rec.ir_mm("fr", 650)
-        rec.meta["light"] = "50"
-        self.assertEqual(rec.ir_mm("fr", 700), dark)
+        centre, far = rec.ir_mm("fr", 806), rec.ir_mm("fr", 300)
+        rec.meta["light"] = "50"        # brighter: all of it on the centre line, half or more farther away
+        self.assertAlmostEqual(rec.ir_mm("fr", 856), centre, delta=0.5)
+        self.assertGreater(rec.ir_mm("fr", 350), far - 7)
+        self.assertLess(rec.ir_mm("fr", 350), far)
+        rec.meta["light"] = str(806 * (1 - 1 / 0.85))       # walls that reflect 15 % less: exactly, at any distance
+        self.assertAlmostEqual(rec.ir_mm("fr", 0.85 * 806), centre, delta=0.01)
+        self.assertAlmostEqual(rec.ir_mm("fr", 0.85 * 300), far, delta=0.01)
 
     def test_ir_sweep_recovers_the_curve(self):
         start, rows = 40, []
