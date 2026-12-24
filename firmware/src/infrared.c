@@ -6,6 +6,7 @@
 
 DMA_HandleTypeDef hdma_adc1;
 static ADC_HandleTypeDef hadc1;
+static volatile float light;    // counts
 
 // Conversion k of scan position p lands in adc_buf[k * IR_COUNT + p].
 static volatile uint16_t adc_buf[IR_OVERSAMPLE * IR_COUNT];
@@ -93,5 +94,13 @@ float ir_mm_of(ir_sensor_t ir, float x){
 }
 
 float ir_mm(ir_sensor_t ir){
-    return ir_mm_of(ir, (float)raw_sum(ir) * (1.0f / IR_OVERSAMPLE));
+    return ir_mm_of(ir, (float)raw_sum(ir) * (1.0f / IR_OVERSAMPLE) - light);
+}
+
+void ir_set_light(float raw){
+    light = raw;
+}
+
+float ir_light(void){
+    return light;
 }

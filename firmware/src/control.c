@@ -251,11 +251,14 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
     s->wall = walls;
     s->gone += ds;
     if(s->seen) s->swept += s->heading * ds;
+    const float error_r = sr_mm - k->center_r_mm, error_l = k->center_l_mm - sl_mm;
+    // Between two walls SL + SR is the same wherever the robot is: what it still lacks is light, which makes walls read nearer.
+    if(k->light_mm <= 0.0f) s->light = 0.0f;
+    else if(walls == STEER_WALL_BOTH && ds > 0.0f){
+        s->lit = fminf(s->lit + ds, k->light_mm);       // the mean so far, then that of the last light_mm
+        s->light = fmaxf(s->light + (error_l - error_r) * k->light_per_mm * ds / s->lit, 0.0f);
+    }
     if(walls == STEER_WALL_NONE) return s->heading;
-    // Between two walls SL + SR is the same wherever the robot is: what it is off is the pair's error, for when there is one.
-    if(walls == STEER_WALL_BOTH && k->pair_mm > 0.0f)
-        s->pair += (sl_mm - k->center_l_mm + sr_mm - k->center_r_mm - s->pair) * ds / k->pair_mm;
-    const float error_r = sr_mm - k->center_r_mm - 0.5f * s->pair, error_l = k->center_l_mm + 0.5f * s->pair - sl_mm;
     const float raw = clampf(walls == STEER_WALL_BOTH ? 0.5f * (error_r + error_l) : right ? error_r : error_l,
                              -k->error_max_mm, k->error_max_mm);
     // Averaged over the sensors' period (they step ~2 mm every ~16 ms).

@@ -10,11 +10,19 @@
 
 #define TRAIL 32
 
+// What a sensor read, counts, as distance: its cubic, `light` counts taken off (infrared.c: ir_mm()).
+static float mm_of(const float c[4], float raw, float light){
+    const float x = raw - light;
+    return fminf(fmaxf(((c[0] * x + c[1]) * x + c[2]) * x + c[3], 0.0f), 300.0f);
+}
+
 int main(void){
     char route[PATH_MAX_CELLS + 1];
-    float v_curve, chain, angle, slip, pre_slip, pre_v0, kp, kd, carry, front, drift, pair_mm, front_long, pair, ref, deg, at, fl, fr, sl, sr;
-    if(scanf("%64s %f %f %f %f %f %f %f %f %f %f %f %f %f %f", route, &v_curve, &chain, &angle, &slip, &pre_slip, &pre_v0, &kp, &kd,
-             &carry, &front, &drift, &pair_mm, &front_long, &pair) != 15) return 1;
+    float v_curve, chain, angle, slip, pre_slip, pre_v0, kp, kd, carry, front, drift, light_mm, front_long, light, lit;
+    float cubic[4][4], ref, deg, at, raw[4];     // FL, FR, SL, SR
+    if(scanf("%64s %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f", route, &v_curve, &chain, &angle, &slip, &pre_slip, &pre_v0, &kp, &kd,
+             &carry, &front, &drift, &light_mm, &front_long, &light, &lit) != 16) return 1;
+    for(int i = 0; i < 16; i++) if(scanf("%f", &cubic[i / 4][i % 4]) != 1) return 1;
     int8_t turn[PATH_MAX_CELLS];
     const run_path_t path = {turn, (uint8_t)strlen(route)};
     for(uint8_t i = 0; i < path.cells; i++) turn[i] = route[i] == 'R' ? 1 : route[i] == 'L' ? -1 : 0;
@@ -33,16 +41,16 @@ int main(void){
         .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM,
         .average_steps = STEER_AVERAGE_MS, .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = drift,
         .noise_mm = STEER_NOISE_MM, .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
-        .pair_mm = pair_mm,
+        .light_mm = light_mm, .light_per_mm = LIGHT_PER_MM,
     };
-    steer_t s = {.pair = pair};
+    steer_t s = {.light = light, .lit = lit};
     steer_reset(&s);
     profile_t fwd, rot;
     float trail[TRAIL] = {0}, s0 = 0.0f, started = r.curve_start;     // where the recorded race started the next curve
     float shift = 0.0f, before = 0.0f, asked = 0.0f, kept = 0.0f, held = 0.0f, later = 0.0f;
     int held_n = 0, dir = 0, curve = 0;
     uint8_t blind = 0, turning = 0, waiting = 0;      // turning: in the curve as recorded, its start settled
-    for(int t = 0; scanf("%f %f %f %f %f %f %f", &ref, &deg, &at, &fl, &fr, &sl, &sr) == 7; t++){
+    for(int t = 0; scanf("%f %f %f %f %f %f %f", &ref, &deg, &at, &raw[0], &raw[1], &raw[2], &raw[3]) == 7; t++){
         // The path along the recorded reference, its curves where they were.
         if(!turning) shift = r.curve_start - started;                 // what the rules ask so far
         const float carried = r.carry;
@@ -91,7 +99,7 @@ int main(void){
                 curve++;
             }
             k.kp = how.align ? 0.0f : kp;
-            steer_step(&s, &k, sl, sr, CONTROL_DT_S, ref - s0, how.gain);
+            steer_step(&s, &k, mm_of(cubic[2], raw[2], s.light), mm_of(cubic[3], raw[3], s.light), CONTROL_DT_S, ref - s0, how.gain);
             if(waiting && s.seen){
                 printf("%d %d %.1f %.2f %.2f %.2f %.1f %.1f\n", curve, dir, (double)before, (double)asked, (double)kept,
                        (double)s.kept, (double)s.first, (double)s.first_at);
@@ -102,12 +110,13 @@ int main(void){
             }
         }
         s.heading = heading;                                          // the robot followed the recorded one
+        const float fl = mm_of(cubic[0], raw[0], s.light), fr = mm_of(cubic[1], raw[1], s.light);
         if(!turning && fabsf(fl - fr - (float)FRONT_SQUARE_OFFSET_MM) <= FRONT_IR_MAX_DIFF_MM){
             path_front(&r, ir_at, 0.5f * (fl + fr), FRONT_WALL_REF_MM + front_long, front);
         }
         trail[t % TRAIL] = at;
         s0 = ref;
     }
-    printf("light %.2f %.2f\n", (double)front_long, (double)s.pair);       // for the next race: the robot keeps them until a reset
+    printf("learnt %.2f %.2f %.1f\n", (double)front_long, (double)s.light, (double)s.lit);     // for the next race: kept until a reset
     return 0;
 }

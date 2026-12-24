@@ -156,7 +156,7 @@ static sim_result_t run(const plant_t *p, float mm, float speed, float accel, fl
         .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM,
         .average_steps = STEER_AVERAGE_MS, .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG,
         .noise_mm = STEER_NOISE_MM, .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
-        .pair_mm = STEER_PAIR_MM,
+        .light_mm = LIGHT_MEAN_MM, .light_per_mm = LIGHT_PER_MM,
     };
     profile_t fwd, rot;
     control_t c;
@@ -213,7 +213,8 @@ static sim_result_t run(const plant_t *p, float mm, float speed, float accel, fl
             const float sr = held_r, sl = held_l;
             const float remaining = fwd.target - (fwd.pos - c.fwd_error);
             const float gain = remaining < STEER_FADE_MM ? fmaxf(remaining, 0.0f) / STEER_FADE_MM : 1.0f;  // as path_steer()
-            heading = steer_step(&s, &sk, sl, sr, dt, fwd.delta, gain);
+            const float lit = 0.5f * s.light / LIGHT_PER_MM;    // what each side reads farther with the light learnt taken off
+            heading = steer_step(&s, &sk, sl + lit, sr + lit, dt, fwd.delta, gain);
         }
         control_step(&c, &k, &fwd, &rot, heading, dl, dr, dt);
         if(abs(c.pwm_l) > r.pwm_max) r.pwm_max = abs(c.pwm_l);
@@ -431,7 +432,8 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
                 }
                 steer_config_t now_k = *sk;
                 if(how.align) now_k.kp = 0.0f;
-                heading = steer_step(&st, &now_k, held_l, held_r, dt, fwd.delta, how.gain);
+                const float lit = 0.5f * st.light / LIGHT_PER_MM;   // what each side reads farther with the light learnt taken off
+                heading = steer_step(&st, &now_k, held_l + lit, held_r + lit, dt, fwd.delta, how.gain);
                 if(pr.by_front && st.seen){
                     if(fabsf(st.first) < sk->error_max_mm)
                         front_long += CURVE_FRONT_LEARN * (float)pr.by_front * (st.first - st.expected);
@@ -500,7 +502,7 @@ path_result_t sim_path_walls(const plant_t *p, const run_path_t *path, const cur
         .hold_mm = STEER_HOLD_MM, .average_steps = STEER_AVERAGE_MS,
         .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG, .noise_mm = STEER_NOISE_MM,
         .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
-        .pair_mm = STEER_PAIR_MM,
+        .light_mm = LIGHT_MEAN_MM, .light_per_mm = LIGHT_PER_MM,
     };
     return path_run(p, path, curve, v_straight, v_curve, fminf(accel, RACE_ACCEL_MM_S2), accel, &sk);
 }

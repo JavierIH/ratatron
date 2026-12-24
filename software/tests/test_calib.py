@@ -411,6 +411,12 @@ class TestCalibAnalyze(unittest.TestCase):
         self.assertEqual(number(r"all   n +(\d+)", text), 10)
         self.assertAlmostEqual(number(r"TURNTICKS 403 -> (\d+)", text), 395, delta=1)
 
+    def test_the_light_is_taken_off(self):
+        rec = ca.Recording("", "NOISE", {"ir_cal_fr": "-0.00000003535f, 0.0001995f, -0.3834f, 317.6f"}, [], {})
+        dark = rec.ir_mm("fr", 650)
+        rec.meta["light"] = "50"
+        self.assertEqual(rec.ir_mm("fr", 700), dark)
+
     def test_ir_sweep_recovers_the_curve(self):
         start, rows = 40, []
         for i in range(200):

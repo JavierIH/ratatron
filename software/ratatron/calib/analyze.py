@@ -75,8 +75,8 @@ class Recording:
         if not coefficients:
             return None
         a, b, c, d = (float(v.strip().rstrip("fF")) for v in coefficients.split(","))
-        mm = ((a * raw + b) * raw + c) * raw + d
-        return min(400.0, max(0.0, mm))
+        x = raw - self.number("light", 0.0)     # the room's, as the robot had learnt it (TUNE LIGHT)
+        return min(400.0, max(0.0, ((a * x + b) * x + c) * x + d))
 
 
 def parse_tokens(text):

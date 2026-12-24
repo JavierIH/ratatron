@@ -19,7 +19,7 @@ from . import analyze
 
 HOST = os.path.join(paths.FIRMWARE, "test", "host")
 SWITCHES = (("every rule", 1, 25, 1, 1000), ("FRONT_CURVE 0", 1, 0, 1, 1000), ("CARRY 0", 0, 25, 1, 1000),
-            ("STEER_DRIFT 0", 1, 25, 0, 1000), ("STEER_PAIR 0", 1, 25, 1, 0), ("none", 0, 0, 0, 0))
+            ("STEER_DRIFT 0", 1, 25, 0, 1000), ("LIGHT 0", 1, 25, 1, 0), ("none", 0, 0, 0, 0))
 EXIT_MM = 147.0     # mm of lateral per radian of heading at a curve's end, as the sides read it (steer_config_t exit_lever_mm)
 
 Curve = collections.namedtuple("Curve", "race number dir later before shift kept held after at")
@@ -30,8 +30,8 @@ def build():
 
 
 def convert(path, light=0):
-    """(header, rows) for replay.c: the route, the curves' constants, then every ms the reference (mm, deg), the encoders'
-    mm and the four IR in mm, `light` counts brighter. None if it has no curves or was recorded with the rules on."""
+    """(header, the sensors' cubics, rows) for replay.c: the route and the curves' constants, then every ms the reference (mm,
+    deg), the encoders' mm and the four IR's counts, `light` more. None if it has no curves or was recorded with the rules on."""
     rec = analyze.load(path)
     number = rec.number
     if rec.n < 10 or number("carry", 0.0) or number("front_curve_mm", 0.0):
@@ -56,30 +56,30 @@ def convert(path, light=0):
     pre_slip, v0 = number("curve_pre_slip", 0.0), number("curve_pre_v0", 300.0)
     header = "%s %.0f %.0f %.2f %.2f %.2f %.0f 8.0 0.6" % (route, v, chain, number("curve_angle", 90.0),
                                                           number("curve_slip", 0.0), pre_slip, v0)
-    ir = [[min(max(mm, 0.0), 300.0) if mm is not None else 300.0
-           for mm in (rec.ir_mm(s, x + light) for x in rec.data["raw_" + s])] for s in ("fl", "fr", "sl", "sr")]
+    cubics = " ".join(c.strip().rstrip("fF") for s in ("fl", "fr", "sl", "sr") for c in rec.meta["ir_cal_" + s].split(","))
+    ir = [[x + light for x in rec.data["raw_" + s]] for s in ("fl", "fr", "sl", "sr")]
     rows, base = [], fwd[on[0]] - ref_f[on[0]]
     for i in range(on[0], end):
         for ms in range(int(rec.period)):
             f = ms / rec.period
-            rows.append("%.3f %.3f %.3f %.1f %.1f %.1f %.1f" % (
+            rows.append("%.3f %.3f %.3f %d %d %d %d" % (
                 *(s[i] + (s[i + 1] - s[i]) * f - o for s, o in ((ref_f, 0.0), (ref_r, 0.0), (fwd, base))),
                 *(s[i] for s in ir)))
     if chain and re.search("[RL]{3}", route):
         v = min(v, chain)
     later = pre_slip * max(v * v - v0 * v0, 0.0) / (480.0 ** 2 - v0 * v0)
-    return header, "\n".join(rows), later
+    return header, cubics, "\n".join(rows), later
 
 
-def replay(races, carry, front, drift, pair):
-    """Every curve of `races` ({name: convert()}) with these switches; what the IR pairs read off, learnt over each day."""
-    out, day, learnt = [], "", "0 0"
-    for name, (header, rows, later) in races.items():
-        day, learnt = name[:10], learnt if name[:10] == day else "0 0"
-        text = "%s %g %g %g %g %s\n%s\n" % (header, carry, front, drift, pair, learnt, rows)
+def replay(races, carry, front, drift, light_mm):
+    """Every curve of `races` ({name: convert()}) with these switches; the light and the front pair's error, learnt over each day."""
+    out, day, learnt = [], "", "0 0 0"
+    for name, (header, cubics, rows, later) in races.items():
+        day, learnt = name[:10], learnt if name[:10] == day else "0 0 0"
+        text = "%s %g %g %g %g %s\n%s\n%s\n" % (header, carry, front, drift, light_mm, learnt, cubics, rows)
         run = subprocess.run([os.path.join(HOST, "build", "replay")], input=text, capture_output=True, text=True, check=True)
         *curves, last = run.stdout.splitlines()
-        learnt = last.replace("light ", "")
+        learnt = last.replace("learnt ", "")
         out += [Curve(name, int(n), int(d), later, *map(float, rest)) for n, d, *rest in map(str.split, curves)]
     return out
 

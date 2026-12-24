@@ -2002,26 +2002,38 @@ static void test_path_steer(void){
     CHECK(path_steer(&r, r.stop_at, r.s).gain == 0.0f);
 }
 
-// Light makes both sides read every wall 8 mm nearer: between two walls the pair shows it, wherever the robot is, and a wall
-// alone then keeps the robot at the centre instead of 8 mm away from it.
-static void test_side_pair(void){
+// `mm` between two walls, `y` left of the centre line, in a room with that much light, what the robot learnt of it taken off.
+static void drive_lit(steer_t *s, const steer_config_t *k, float mm, float y, float room, float right_mm){
+    const float ds = 0.5f;
+    for(float gone = 0.0f; gone < mm; gone += ds){
+        const float nearer = 0.5f * (room - s->light) / LIGHT_PER_MM;
+        steer_step(s, k, 84.0f - y - nearer, right_mm + y - nearer, 0.001f, ds, 0.0f);
+    }
+}
+
+// Light makes every wall read nearer. Between two walls the pair shows how much, wherever the robot is, from the first mm on;
+// a wall alone then keeps the robot at the centre instead of pushing it away. In another light it takes a metre.
+static void test_light(void){
     steer_config_t k = {
         .kp = PARAM_KP, .kd = PARAM_KD, .track_mm = SIDE_WALL_TRACK_MM, .center_l_mm = 84.0f, .center_r_mm = 84.0f,
         .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM, .average_steps = 1,
-        .pair_mm = STEER_PAIR_MM,
+        .light_per_mm = LIGHT_PER_MM,
     };
-    const float dt = 0.001f, ds = 0.5f;
     for(int learning = 0; learning < 2; learning++){
-        k.pair_mm = learning ? STEER_PAIR_MM : 0.0f;
+        k.light_mm = learning ? LIGHT_MEAN_MM : 0.0f;
         steer_t s = {0};
         steer_reset(&s);
-        const int steps = (int)(2.0f * STEER_PAIR_MM / ds);
-        for(int i = 0; i < steps; i++) steer_step(&s, &k, 84.0f - 8.0f - 5.0f, 84.0f - 8.0f + 5.0f, dt, ds, 0.0f);
-        CHECK(fabsf(s.error - 5.0f) < 0.01f);
-        CHECK(fabsf(s.pair - (learning ? -16.0f * (1.0f - 0.135f) : 0.0f)) < 0.1f);
-        steer_reset(&s);        // the next move
-        for(int i = 0; i < 100; i++) steer_step(&s, &k, 84.0f - 8.0f, 250.0f, dt, ds, 0.0f);
-        CHECK(s.wall == STEER_WALL_LEFT && fabsf(s.error - (learning ? 1.1f : 8.0f)) < 0.1f);
+        drive_lit(&s, &k, 0.5f, 5.0f, 100.0f, 84.0f);
+        CHECK(fabsf(s.light - (learning ? 100.0f : 0.0f)) < 0.01f);
+        drive_lit(&s, &k, 2000.0f, 5.0f, 100.0f, 84.0f);
+        CHECK(fabsf(s.light - (learning ? 100.0f : 0.0f)) < 0.01f && fabsf(s.error - 5.0f) < 0.01f);
+        steer_reset(&s);        // the next move, a wall on the left only
+        drive_lit(&s, &k, 50.0f, 0.0f, 100.0f, 250.0f);
+        CHECK(s.wall == STEER_WALL_LEFT && fabsf(s.error - (learning ? 0.0f : 50.0f / LIGHT_PER_MM)) < 0.01f);
+        drive_lit(&s, &k, 1000.0f + STEER_HOLD_MM, 0.0f, 50.0f, 84.0f);
+        CHECK(fabsf(s.light - (learning ? 50.0f + 50.0f * 0.368f : 0.0f)) < 0.5f);
+        drive_lit(&s, &k, 5000.0f, 0.0f, -30.0f, 84.0f);
+        CHECK(s.light == 0.0f);     // there is no less light than none
     }
 }
 
@@ -2637,7 +2649,7 @@ int main(int argc, char **argv){
     test_curve_chain();
     test_path_brake();
     test_path_steer();
-    test_side_pair();
+    test_light();
     test_steer_drift();
     test_path_carry();
     test_path_front();

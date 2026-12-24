@@ -34,12 +34,11 @@ class RealRaces(unittest.TestCase):
         self.assertGreater(off["none"], 11.0)
 
     def test_a_brighter_venue(self):
-        """50 counts more bring every wall nearer, the one ahead 14 mm: the rules learn it, the front pair's from where the
-        curves end and the sides' between two walls."""
-        _, off = self.left(light=50)
-        self.assertLess(off["every rule"], 7.0)
-        for name in ("FRONT_CURVE 0", "STEER_PAIR 0"):
-            self.assertLess(off["every rule"], off[name] - 0.5, name)
+        """150 counts more bring every wall nearer, SL + SR 25 mm: learnt between two walls and taken off the four sensors,
+        the rules do as much as at home."""
+        _, off = self.left(light=150)
+        self.assertLess(off["every rule"], 6.0)
+        self.assertGreater(off["LIGHT 0"], off["every rule"] + 5.0)
 
 
 if __name__ == "__main__":

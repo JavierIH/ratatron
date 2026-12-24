@@ -304,9 +304,9 @@ static void cmd_defaults(const char *args){
 
 static void cmd_ir(const char *args){
     (void)args;
-    print("IR mm FL=%d FR=%d SL=%d SR=%d | raw %u %u %u %u | enc L=%ld R=%ld\n",
+    print("IR mm FL=%d FR=%d SL=%d SR=%d | raw %u %u %u %u light %d | enc L=%ld R=%ld\n",
           (int)ir_mm(IR_FL), (int)ir_mm(IR_FR), (int)ir_mm(IR_SL), (int)ir_mm(IR_SR),
-          ir_raw(IR_FL), ir_raw(IR_FR), ir_raw(IR_SL), ir_raw(IR_SR),
+          ir_raw(IR_FL), ir_raw(IR_FR), ir_raw(IR_SL), ir_raw(IR_SR), (int)ir_light(),
           (long)encoder_total(ENCODER_L), (long)encoder_total(ENCODER_R));
 }
 
