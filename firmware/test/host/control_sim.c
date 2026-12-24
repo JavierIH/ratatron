@@ -9,6 +9,7 @@
 #define SIDE_IR_DELAY_MS 8          // side IR delay: 4-8 ms on in-place turns (docs/faults/centring.md)
 #define POST_MM 12.0f               // posts at every cell corner, flush with the walls
 #define SPOT_MM 8.0f                // half the side beams' spot along a wall: an edge lasts ~10-20 mm (10-08)
+#define POST_SEEN_MM 7.0f           // half of the way a post alone reads whole, STEER_POST_NEAR_MM nearer than a wall (19 passes, 09-25 to 10-08)
 #define EDGE_SHORT 0.3f             // share of the readings with the spot mostly off a face that come out short
 #define FAR_MM 250.0f               // a side beam with nothing in range
 #define FRONT_DELAY_MS 14           // front IR: this late, then held 16 ms (IR_DELAY_MS on average)
@@ -63,6 +64,12 @@ static float side_beam(const plant_t *p, int side, float x, float y, float yaw, 
     const int cell = (int)floorf(hit / CELL_MM + 0.5f);
     const float wall = gap + (off ? off[cell & 63] : 0.0f);
     const float face = LANE_WIDTH_MM / 2.0f + wall * cosf(beam) / cosf(angle) - d0 + gauss(p->ir_noise);
+    // A post with no wall on either side of it: whole, or nothing.
+    const int corner = (int)floorf(hit / CELL_MM) + 1;
+    const float from_post = fabsf(hit - ((float)corner - 0.5f) * CELL_MM);
+    if(corner > 0 && corner < 32 && !(walls >> (corner - 1) & 3u)){
+        return from_post < POST_SEEN_MM ? face - STEER_POST_NEAR_MM : FAR_MM;
+    }
     const float on = spot_on_face(hit, walls);
     if(on >= 1.0f) return face;
     if(on <= 0.0f) return FAR_MM;
@@ -157,6 +164,7 @@ static sim_result_t run(const plant_t *p, float mm, float speed, float accel, fl
         .average_steps = STEER_AVERAGE_MS, .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG,
         .noise_mm = STEER_NOISE_MM, .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
         .light_mm = LIGHT_MEAN_MM, .light_per_mm = LIGHT_PER_MM,
+        .post_mm = STEER_POST_MM, .post_near_mm = STEER_POST_NEAR_MM,
     };
     profile_t fwd, rot;
     control_t c;
@@ -503,6 +511,7 @@ path_result_t sim_path_walls(const plant_t *p, const run_path_t *path, const cur
         .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG, .noise_mm = STEER_NOISE_MM,
         .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
         .light_mm = LIGHT_MEAN_MM, .light_per_mm = LIGHT_PER_MM,
+        .post_mm = STEER_POST_MM, .post_near_mm = STEER_POST_NEAR_MM,
     };
     return path_run(p, path, curve, v_straight, v_curve, fminf(accel, RACE_ACCEL_MM_S2), accel, &sk);
 }

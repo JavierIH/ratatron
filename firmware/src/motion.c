@@ -121,6 +121,8 @@ static steer_config_t steer_cfg = {
     .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
     .light_mm = LIGHT_MEAN_MM,
     .light_per_mm = LIGHT_PER_MM,
+    .post_mm = STEER_POST_MM,
+    .post_near_mm = STEER_POST_NEAR_MM,
     // kp, kd: the parameters, set per move
 };
 
@@ -209,7 +211,7 @@ void motion_tick_1ms(void){
         const path_steer_t how = path_steer(&run, fwd_actual(), fwd_at_ir());
         if(how.hold){
             if(!steer_blind){
-                path_carry(&run, carry * steer.error);      // the last one measured in this corridor (0: no walls)
+                path_carry(&run, carry * steer.error);      // the last one known in this corridor (0: no walls or posts)
                 steer_keep(&steer, &steer_cfg, (float)run.dir * run.late);
             }
             steer_blind = 1;
@@ -659,6 +661,7 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
         if(run.scale_min < 0.995f) print(" pace=%d%%", (int)(100.0f * run.scale_min + 0.5f));
         // By the walls (mm read), deg the robot really pointed to the right of its encoders: what the turn before missed by.
         if(steer.read > 0.0f) print(" yaw=%s/%dmm", format_fixed2(dist, sizeof(dist), -steer_parallel(&steer)), (int)steer.read);
+        else if(steer.by_posts) print(" yaw=%s/posts", format_fixed2(dist, sizeof(dist), -steer.along));
         // As learnt: the light, in counts, and what the front pair reads long at a stop and before a curve.
         print(" light=%d front=%s/%smm", (int)steer.light, format_fixed(dist, sizeof(dist), stop_long, 1),
               format_fixed(end, sizeof(end), curve_long, 1));
@@ -871,6 +874,7 @@ static const tunable_t TUNABLES[] = {
     {"STEER_HOLD", &steer_cfg.hold_mm, 0.0f, 60.0f, 0},     // 0: no hold, the centring before 10-22
     {"STEER_DRIFT", &steer_cfg.drift_deg, 0.0f, 5.0f, 1},   // 0: a curve keeps the offset about 0, as before 12-23
     {"LIGHT", &steer_cfg.light_mm, 0.0f, 10000.0f, 0},      // 0: none taken off, as before 12-24
+    {"POSTS", &steer_cfg.post_mm, 0.0f, 1000.0f, 0},        // 0: straight on where there are no walls, as before 12-24
     {"IR_DELAY", &ir_delay, 0.0f, IR_DELAY_MAX, 0},
     {"FRONT_TRACK", &front_track, 100.0f, 250.0f, 0},
     {"FRONT_REF", &front_ref, 60.0f, 130.0f, 1},

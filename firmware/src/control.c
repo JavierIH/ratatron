@@ -1,4 +1,5 @@
 #include "control.h"
+#include "robot_config.h"
 #include <math.h>
 
 static float clampf(float v, float lo, float hi){
@@ -225,6 +226,10 @@ void steer_restart(steer_t *s){
     s->fresh = 1;
     s->gone = s->swept = s->run = s->turned = s->read = 0.0f;
     s->seen = 0;
+    s->low[0] = s->low[1] = 0.0f;
+    s->base = s->curved ? s->expected : 0.0f;
+    s->base_at = s->bent = 0.0f;
+    s->by_posts = 0;
 }
 
 // In range and steady over hold_mm: a wall's end first reads farther, then edges for ~7-16 mm (10-08 recordings);
@@ -241,6 +246,40 @@ static uint8_t side_counts(steer_t *s, const steer_config_t *k, uint8_t side, fl
     return mm < k->track_mm && s->hold[side] <= 0.0f;
 }
 
+// A side open again after something too short for a wall: a post, passed at its nearest reading. Nearer than on the centre
+// line it says how far off the robot is (mm, > 0: left of the line); farther, nothing (0): passed fast or turned it reads far.
+static float side_post(steer_t *s, const steer_config_t *k, uint8_t side, float mm, uint8_t counted){
+    const float low = s->low[side];
+    if(mm < k->track_mm){
+        s->low[side] = counted ? 0.0f : fminf(low, fmaxf(mm, s->last[side][1]));    // two readings: not one's noise
+        return 0.0f;
+    }
+    s->low[side] = k->track_mm;
+    if(low <= 0.0f) return 0.0f;
+    return side ? fminf(low + k->post_near_mm - k->center_r_mm, 0.0f) : fmaxf(k->center_l_mm - k->post_near_mm - low, 0.0f);
+}
+
+// With no side wall, a post passed half a cell or more past the last place known (a wall, a post) shows which way the robot
+// really goes: back to the centre line, by dead reckoning from post to post.
+static void steer_posts(steer_t *s, const steer_config_t *k, float off, float dt, float ds, float gain){
+    if(off != 0.0f){
+        const float run = s->gone - s->base_at;
+        if(run > 0.5f * CELL_MM){       // read at the nose: 1 mm per deg turned (SIDE_LEVER_MM)
+            s->along = (s->bent + (off + s->heading - s->base) * 57.29578f) / (run + 57.29578f);
+            s->error = off + s->heading - s->along;
+            s->by_posts = 1;
+        }
+        s->base = s->by_posts ? s->error : off;
+        s->base_at = s->gone;
+        s->bent = 0.0f;
+    }
+    if(!s->by_posts) return;
+    s->error -= (s->heading - s->along) * ds * (1.0f / 57.29578f);
+    const float back = clampf(s->error, -k->error_max_mm, k->error_max_mm) * 57.29578f / k->post_mm;
+    const float step = k->kp * k->error_max_mm * dt;
+    s->heading += clampf(s->along + gain * back - s->heading, -step, step);
+}
+
 // Wall follower: the turn rate is a PD of the lateral error.
 float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, float dt, float ds, float gain){
     const uint8_t left = side_counts(s, k, 0, sl_mm, ds), right = side_counts(s, k, 1, sr_mm, ds);
@@ -250,6 +289,7 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
     if(walls != s->wall) s->valid = 0;          // another reference: no derivative across the change
     s->wall = walls;
     s->gone += ds;
+    s->bent += s->heading * ds;
     if(s->seen) s->swept += s->heading * ds;
     const float error_r = sr_mm - k->center_r_mm, error_l = k->center_l_mm - sl_mm;
     // Between two walls SL + SR is the same wherever the robot is: what it still lacks is light, or walls that reflect more.
@@ -258,7 +298,11 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
         s->lit = fminf(s->lit + ds, k->light_mm);       // the mean so far, then that of the last light_mm
         s->light += (error_l - error_r) * k->light_per_mm * ds / s->lit;
     }
-    if(walls == STEER_WALL_NONE) return s->heading;
+    const float post = side_post(s, k, 0, sl_mm, left) + side_post(s, k, 1, sr_mm, right);
+    if(walls == STEER_WALL_NONE){
+        if(k->post_mm > 0.0f) steer_posts(s, k, post, dt, ds, gain);
+        return s->heading;
+    }
     const float raw = clampf(walls == STEER_WALL_BOTH ? 0.5f * (error_r + error_l) : right ? error_r : error_l,
                              -k->error_max_mm, k->error_max_mm);
     // Averaged over the sensors' period (they step ~2 mm every ~16 ms).
@@ -285,5 +329,9 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
     }
     s->run = s->gone - s->first_at;
     s->turned = s->swept;
+    s->base = error;
+    s->base_at = s->gone;
+    s->bent = 0.0f;
+    s->by_posts = 0;
     return s->heading;
 }

@@ -97,6 +97,8 @@ typedef struct {
     float exit_lever_mm;    // which is this many mm per radian of it
     float light_mm;         // mm between two walls over which the light is averaged (0: none)
     float light_per_mm;     // counts of it for each mm SL + SR reads short
+    float post_mm;          // with no side wall, the posts passed bring the robot back to the centre line over this (0: straight on)
+    float post_near_mm;     // a post reads this much nearer than a wall
 } steer_config_t;
 
 #define STEER_AVERAGE_MAX 16    // STEER_AVERAGE_MS; more is never asked
@@ -118,12 +120,17 @@ typedef struct {
     float read;             // ...and how many of them read a wall
     float light;            // counts the sides read over home's, for the caller to take off (ir_set_light()); steer_reset() keeps it
     float lit;              // mm between two walls behind it, up to light_mm
+    float low[2];           // each side's nearest reading since it was last open (0: it is, or was, a wall)
+    float base, base_at;    // the last place across the corridor known (error, at the axle), where...
+    float bent;             // ...and the heading offset summed since (deg mm)
+    float along;            // the heading offset parallel to the walls, by the posts
     uint8_t slot;
     uint8_t wall;           // steer_wall_t in use
     uint8_t valid;          // error holds a reading
     uint8_t fresh;          // no readings yet: the next ones start the history
     uint8_t seen;           // this corridor had an error
     uint8_t curved;         // it comes after a curve
+    uint8_t by_posts;       // error is what the last post said, by dead reckoning since
 } steer_t;
 
 void steer_reset(steer_t *s);

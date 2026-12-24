@@ -2045,6 +2045,62 @@ static void test_light(void){
     }
 }
 
+// A row of posts and nothing else, seen from `y` mm left of the centre line, the side beams 56 mm ahead of the axle.
+static float lone_post(float at, float y, int side){
+    const float to_post = fabsf(fmodf(at + 56.0f, CELL_MM) - 0.5f * CELL_MM);
+    return to_post < 7.0f ? 84.0f - STEER_POST_NEAR_MM - (float)side * y : 250.0f;
+}
+
+// Where there are no side walls the posts passed show how far off the robot is and where it really goes.
+static void test_posts(void){
+    steer_config_t k = {
+        .kp = PARAM_KP, .kd = PARAM_KD, .track_mm = SIDE_WALL_TRACK_MM, .center_l_mm = 84.0f, .center_r_mm = 84.0f,
+        .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM, .average_steps = 1,
+        .post_near_mm = STEER_POST_NEAR_MM,
+    };
+    const float dt = 0.001f, ds = 0.45f, per_deg = 3.14159265f / 180.0f;
+    // Off the line, or turned as the turns in place leave it (3.4 deg sd): 8 cells on it is back, and it knows where it is.
+    const float y0[4] = {25.0f, -25.0f, 0.0f, -10.0f}, yaw[4] = {0.0f, 0.0f, 7.0f, -7.0f};
+    for(int i = 0; i < 8; i++){
+        k.post_mm = i & 1 ? STEER_POST_MM : 0.0f;
+        steer_t s = {0};
+        steer_reset(&s);
+        float y = y0[i / 2], most = 0.0f;
+        for(float at = 0.0f; at < 8.0f * CELL_MM; at += ds){
+            y -= ds * (s.heading + yaw[i / 2]) * per_deg;
+            most = fmaxf(most, fabsf(y));
+            steer_step(&s, &k, lone_post(at, y, 1), lone_post(at, y, -1), dt, ds, 1.0f);
+        }
+        if(i & 1) CHECK(most < 40.0f && fabsf(y) < 5.0f && fabsf(s.error - y) < 3.0f && fabsf(s.along + yaw[i / 2]) < 1.0f);
+        else CHECK(s.heading == 0.0f);
+    }
+    // One as recorded (09-25, SL at 300 mm/s, its wall first; a reading every 16 ms): 89 centred, so 3 mm to the left. The
+    // wall's end before it says nothing, nor does one farther than the centre line.
+    const float seen[9] = {171.0f, 141.0f, 112.0f, 89.0f, 80.0f, 80.0f, 78.0f, 92.0f, 198.0f};
+    k.post_mm = STEER_POST_MM;
+    k.center_l_mm = SIDE_CENTER_L_MM;
+    for(int i = 0; i < 3; i++){
+        steer_t s = {0};
+        steer_reset(&s);
+        for(int j = 0; j < 500; j++) steer_step(&s, &k, i == 1 && j < 200 ? 60.0f : 250.0f, 250.0f, dt, 0.3f, 0.0f);
+        if(i == 1) CHECK(s.seen && !s.by_posts);
+        for(int j = 0; j < 9 * 16; j++) steer_step(&s, &k, seen[j / 16] + (i == 2 ? 10.0f : 0.0f), 250.0f, dt, 0.3f, 0.0f);
+        CHECK(s.by_posts == (i < 2));
+        if(i == 0) CHECK(fabsf(s.error - 3.0f) < 2.0f);
+        CHECK(!s.wall);
+    }
+    // The whole robot, 4 deg turned into 5 cells with no walls: 57 mm off without the posts, 50 is against one.
+    for(uint32_t seed = 1; seed <= 8; seed++){
+        plant_t p = plant_nominal();
+        p.seed = seed;
+        p.yaw0 = seed & 1u ? 4.0f : -4.0f;
+        p.walls_l = p.walls_r = ~0x1Fu;
+        p.ir_delay_ms = IR_DELAY_MS;
+        const sim_result_t r = sim_straight(&p, 5.0f * CELL_MM, SEARCH_LEG_SPEED_MAX, PARAM_ACCEL, PARAM_KP, PARAM_KD);
+        CHECK(r.y_max < 25.0f && fabsf(r.y_end) < 5.0f);
+    }
+}
+
 // The heading offset that runs parallel to the walls (the encoders' heading drifts from curve to curve): learned on a
 // straight, kept by the curves; the correction under way is dropped into the curve, at the centring's own pace.
 static void test_steer_drift(void){
@@ -2658,6 +2714,7 @@ int main(int argc, char **argv){
     test_path_brake();
     test_path_steer();
     test_light();
+    test_posts();
     test_steer_drift();
     test_path_carry();
     test_path_front();
