@@ -2035,8 +2035,12 @@ static void test_light(void){
         CHECK(fabsf(s.light - (learning ? 50.0f + 50.0f * 0.368f : 0.0f)) < 0.5f);
         drive_lit(&s, &k, 8000.0f, 0.0f, -30.0f, 84.0f);
         CHECK(fabsf(s.light - (learning ? -30.0f : 0.0f)) < 0.5f);      // walls that reflect less
+        k.light_mm = 0.0f;      // turned off, what was learnt goes
+        drive_lit(&s, &k, 0.5f, 0.0f, 0.0f, 250.0f);
+        CHECK(s.light == 0.0f);
     }
     // Taken off: exactly walls that reflect less; of more light, what the centre line needs and half or more anywhere else.
+    CHECK(fabsf(ir_as_home(0.0f, 100.0f) + 50.0f) < 0.01f);
     const float less = IR_CENTRE_RAW * (1.0f - 1.0f / 0.85f);
     for(float raw = 100.0f; raw < 2000.0f; raw += 100.0f){
         CHECK(fabsf(ir_as_home(0.85f * raw, less) - raw) < 0.01f);
@@ -2065,13 +2069,15 @@ static void test_posts(void){
         k.post_mm = i & 1 ? STEER_POST_MM : 0.0f;
         steer_t s = {0};
         steer_reset(&s);
-        float y = y0[i / 2], most = 0.0f;
+        float y = y0[i / 2], most = 0.0f, worst = 0.0f;
         for(float at = 0.0f; at < 8.0f * CELL_MM; at += ds){
             y -= ds * (s.heading + yaw[i / 2]) * per_deg;
             most = fmaxf(most, fabsf(y));
-            steer_step(&s, &k, lone_post(at, y, 1), lone_post(at, y, -1), dt, ds, 1.0f);
+            const float nose = y - (s.heading + yaw[i / 2]) * per_deg * SIDE_LEVER_MM;
+            steer_step(&s, &k, lone_post(at, nose, 1), lone_post(at, nose, -1), dt, ds, 1.0f);
+            if(s.by_posts) worst = fmaxf(worst, fabsf(s.error - y));
         }
-        if(i & 1) CHECK(most < 40.0f && fabsf(y) < 5.0f && fabsf(s.error - y) < 3.0f && fabsf(s.along + yaw[i / 2]) < 1.0f);
+        if(i & 1) CHECK(most < 40.0f && fabsf(y) < 5.0f && worst < 5.0f && fabsf(s.along + yaw[i / 2]) < 1.0f);
         else CHECK(s.heading == 0.0f);
     }
     // One as recorded (09-25, SL at 300 mm/s, its wall first; a reading every 16 ms): 89 centred, so 3 mm to the left. The
@@ -2084,10 +2090,30 @@ static void test_posts(void){
         steer_reset(&s);
         for(int j = 0; j < 500; j++) steer_step(&s, &k, i == 1 && j < 200 ? 60.0f : 250.0f, 250.0f, dt, 0.3f, 0.0f);
         if(i == 1) CHECK(s.seen && !s.by_posts);
-        for(int j = 0; j < 9 * 16; j++) steer_step(&s, &k, seen[j / 16] + (i == 2 ? 10.0f : 0.0f), 250.0f, dt, 0.3f, 0.0f);
+        // One reading of 40 on its own is noise. At the fade's end (gain 0) the robot only goes parallel to the corridor.
+        for(int j = 0; j < 9 * 16; j++)
+            steer_step(&s, &k, j == 72 ? 40.0f : seen[j / 16] + (i == 2 ? 10.0f : 0.0f), 250.0f, dt, 0.3f, 0.0f);
         CHECK(s.by_posts == (i < 2));
-        if(i == 0) CHECK(fabsf(s.error - 3.0f) < 2.0f);
+        if(i == 0) CHECK(fabsf(s.error - 3.0f) < 2.0f && s.heading == s.along);
         CHECK(!s.wall);
+    }
+    // The last place known may be a wall's (here on the left, up to the second post): the next post says where the robot really
+    // goes, 4 deg to the left; the first time, the heading held still counts for a quarter. A wall again, and it is forgotten.
+    {
+        steer_t s = {0};
+        steer_reset(&s);
+        k.center_l_mm = 84.0f;
+        float y = 0.0f;
+        for(float at = 0.0f; at < 2.3f * CELL_MM; at += ds){
+            y += ds * 4.0f * per_deg;
+            const float nose = y + 4.0f * per_deg * SIDE_LEVER_MM;
+            const uint8_t wall = at + 56.0f < 1.5f * CELL_MM + 7.0f;
+            steer_step(&s, &k, wall ? 84.0f - nose : lone_post(at, nose, 1), lone_post(at, nose, -1), dt, ds, 0.0f);
+            CHECK(!wall || !s.by_posts);
+        }
+        CHECK(s.by_posts && fabsf(s.along - 3.0f) < 0.5f && fabsf(s.error - y) < 2.0f);
+        for(int j = 0; j < 100; j++) steer_step(&s, &k, 84.0f, 250.0f, dt, ds, 1.0f);
+        CHECK(s.wall == STEER_WALL_LEFT && !s.by_posts);
     }
     // The whole robot, 4 deg turned into 5 cells with no walls: 57 mm off without the posts, 50 is against one.
     for(uint32_t seed = 1; seed <= 8; seed++){
@@ -2121,6 +2147,7 @@ static void test_steer_drift(void){
             y -= ds * (s.heading - 5.0f) * per_deg;
             steer_step(&s, &k, 84.0f - y, 84.0f + y, dt, ds, 1.0f);
         }
+        CHECK(fabsf(steer_parallel(&s) - 5.0f) < 0.1f);     // the way back to the centre taken off
         steer_keep(&s, &k, 0.0f);
         CHECK(fabsf(s.parallel - (learning ? 5.0f : 0.0f)) < 0.7f);
         CHECK(fabsf(s.kept - (learning ? s.parallel : STEER_CURVE_KEEP_DEG)) < 0.001f);
@@ -2180,6 +2207,7 @@ static void test_path_carry(void){
         path_carry(&r, left[i]);
         while(r.curves <= i) path_step(&r, &f, &o, CONTROL_DT_S);
         CHECK(fabsf(r.length - (planned + later[i])) < 0.01f && fabsf(r.stop_at - r.length) < 0.001f);
+        CHECK(!r.by_front);         // no wall ahead said where it started
         if(i == 0) CHECK(fabsf(r.curve_start - (as_is.curve_start + later[0])) < 0.01f);
         if(i == 0) CHECK(fabsf(path_straight_end(&r) - (path_straight_end(&as_is) + later[0])) < 0.01f);
     }
@@ -2247,6 +2275,17 @@ static void test_path_front(void){
     const float end = r.length;
     path_front(&r, r.s, at_rest + 50.0f, at_rest, off);
     CHECK(r.length == end && r.front_n == 0 && r.by_front == 1);     // a right one, by the wall
+    // Past a curve only what was read almost straight again counts (the same wall, 10 mm farther).
+    static const int8_t two[4] = {1, -1, 0, 0};
+    const run_path_t chain = {two, 4};
+    CHECK(path_start(&r, &chain, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    while(r.curves < 1) path_step(&r, &f, &o, CONTROL_DT_S);
+    for(int i = 0; i < 2; i++){
+        const float before = r.curve_start, from = r.last_curve_end - CURVE_FRONT_EDGE_MM + (i ? 1.0f : -1.0f);
+        const float ahead = path_straight_end(&r) - from + 10.0f + at_rest;     // read short past FRONT_FAR_MM
+        path_front(&r, from, (ahead + FRONT_FAR_GAIN * FRONT_FAR_MM) / (1.0f + FRONT_FAR_GAIN), at_rest, off);
+        CHECK((r.curve_start > before) == i);
+    }
 }
 
 // Light makes the front pair read every wall 14 mm nearer (50 counts more): the first curve starts early and ends that much
