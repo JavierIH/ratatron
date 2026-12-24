@@ -86,7 +86,7 @@ rules' effect on the curves that follow is not in it. What is left is each
 curve's own scatter: the same curve of the same route, race after race, 4.4 mm sd,
 and ~3 that belong to its cell (its walls, a little off). Nothing the robot reads
 before a curve foretells it: the lateral error, the previous curve's, the heading
-kept, the wall ahead's FL - FR (r 0.06 to 0.34, 163 curves). Curves with a wall
+kept, the wall ahead's FL - FR (r 0.06 to 0.27, 125 to 163 curves). Curves with a wall
 ahead and without one end alike, 0.2 and 0.4 mm inside. A host test keeps it there
 (`software/tests/test_rules.py`).
 
