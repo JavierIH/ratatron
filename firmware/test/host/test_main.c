@@ -2111,21 +2111,27 @@ static void test_path_front(void){
     CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
     const float start = r.curve_start, centre = start - r.curve.pre + 0.5f * CELL_MM, length = r.length;
     CHECK(fabsf(centre - 3.0f * CELL_MM) < 0.01f);
-    // Read 50 mm before the centre of its cell, where the path has it; then 10 mm farther: the mean of both.
+    // Read 50 mm before the centre of its cell, where the path has it; then, afresh, always 10 mm farther: half way after
+    // as many readings as the path's own place weighs, 3/4 after three times as many.
     path_front(&r, centre - 50.0f, at_rest + 50.0f, at_rest, off);
     CHECK(fabsf(r.curve_start - start) < 0.01f);
-    path_front(&r, centre - 40.0f, at_rest + 50.0f, at_rest, off);
-    CHECK(fabsf(r.curve_start - (start + 5.0f)) < 0.01f && fabsf(r.length - (length + 5.0f)) < 0.01f);
+    CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
+    const int weight = (int)CURVE_FRONT_PRIOR;
+    for(int i = 1; i <= 3 * weight; i++){
+        path_front(&r, centre - 40.0f, at_rest + 50.0f, at_rest, off);
+        const float moved = i == weight ? 5.0f : i == 3 * weight ? 7.5f : r.curve_start - start;
+        CHECK(fabsf(r.curve_start - (start + moved)) < 0.01f && fabsf(r.length - (length + moved)) < 0.01f);
+    }
     // Far away the pair reads short: 171.9 are 88 + 91.5 mm.
     CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
     path_front(&r, centre - 91.5f, 171.9f, 88.0f, off);
     CHECK(fabsf(r.curve_start - start) < 0.1f);
-    // Seen when it should have started already: at once, and late by the rest.
+    // Asked to start where it already went past: at once, and late by the rest.
     CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
-    while(r.s < start - 10.0f) path_step(&r, &f, &o, CONTROL_DT_S);
-    const float gap = start - r.s;
-    path_front(&r, r.s, at_rest + centre - 35.0f - r.s, at_rest, off);
-    CHECK(fabsf(r.curve_start - r.s) < 0.01f && fabsf(r.late - (35.0f - gap)) < 0.01f);
+    while(r.s < start - 0.5f) path_step(&r, &f, &o, CONTROL_DT_S);
+    const float gap = start - r.s, asked = 24.0f / (CURVE_FRONT_PRIOR + 1.0f);
+    path_front(&r, r.s, at_rest + centre - 24.0f - r.s, at_rest, off);
+    CHECK(gap < asked && fabsf(r.curve_start - r.s) < 0.01f && fabsf(r.late - (asked - gap)) < 0.01f);
     CHECK(path_start(&r, &path, &c, CELL_MM, 900.0f, 400.0f, RACE_ACCEL_MM_S2, PARAM_ACCEL));
     path_front(&r, centre - 91.5f, 171.9f, 88.0f, off);
     // Not that wall: too far off the path's, too far to read, none within reach, or the rule off.
@@ -2137,11 +2143,34 @@ static void test_path_front(void){
     while(r.s < start + 10.0f) path_step(&r, &f, &o, CONTROL_DT_S);
     const float now = r.curve_start;
     path_front(&r, centre - 40.0f, at_rest + 50.0f, at_rest, off);
-    CHECK(r.curve_start == now);
+    CHECK(r.curve_start == now && !r.by_front);
     while(r.curves < 1) path_step(&r, &f, &o, CONTROL_DT_S);
     const float end = r.length;
     path_front(&r, r.s, at_rest + 50.0f, at_rest, off);
-    CHECK(r.length == end && r.front_n == 0);
+    CHECK(r.length == end && r.front_n == 0 && r.by_front == 1);     // a right one, by the wall
+}
+
+// Light makes the front pair read every wall 14 mm nearer (50 counts more): the first curve starts early and ends that much
+// inside; where each one ends teaches the next, and by the ninth it is half.
+static void test_front_learns(void){
+    static const int8_t one[4] = {0, 1, 0, 0};
+    static const int8_t many[20] = {0, 1, 0, -1, 0, 1, 0, -1, 0, 1, 0, -1, 0, 1, 0, -1, 0, 1, 0, 0};
+    const run_path_t first = {one, 4}, ninth = {many, 20};
+    const curve_t c = default_curve();
+    float off_first = 0.0f, off_ninth = 0.0f;
+    for(uint32_t seed = 1; seed <= 8; seed++){
+        plant_t p = plant_nominal();
+        p.seed = seed;
+        p.walls_ahead = ~0u;
+        p.front_long = -14.0f;
+        const path_result_t a = sim_path_walls(&p, &first, &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL, PARAM_KP, PARAM_KD);
+        const path_result_t b = sim_path_walls(&p, &ninth, &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL, PARAM_KP, PARAM_KD);
+        off_first += (2.0f * CELL_MM - a.y_exit) / 8.0f;
+        off_ninth += (10.0f * CELL_MM - b.y_exit) / 8.0f;
+    }
+    if(!(off_first > 10.0f && off_ninth < 7.0f)) printf("  front 14 mm short: %.1f mm inside, %.1f by the ninth\n",
+                                                         (double)off_first, (double)off_ninth);
+    CHECK(off_first > 10.0f && off_ninth < 7.0f);
 }
 
 // Starting 12 mm ahead of or behind where it believes, the first curve leaves the robot 12 mm off the next corridor's
@@ -2164,7 +2193,7 @@ static void test_along_track(void){
         unseen = fminf(unseen, fabsf(bare.y_exit - 4.0f * CELL_MM));
         seen = fmaxf(seen, fabsf(wall.y_exit - 4.0f * CELL_MM));
     }
-    CHECK(unseen > 10.0f && seen < 3.0f);
+    CHECK(unseen > 10.0f && seen < 4.0f);       // the path's own place weighs too
     CHECK(carried < 4.5f);      // 6.5 without the carry
 }
 
@@ -2588,6 +2617,7 @@ int main(int argc, char **argv){
     test_steer_drift();
     test_path_carry();
     test_path_front();
+    test_front_learns();
     test_along_track();
     test_chain_centring();
     test_path_centring();

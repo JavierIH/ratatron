@@ -25,6 +25,7 @@ typedef struct {
     float side_lever_mm;        // side readings' shift per radian of yaw (sensors at the nose, angled beams)
     uint32_t walls_l, walls_r;  // bit i: a wall on that side of the i-th cell (0: the start); a curve's inner side is open
     uint32_t walls_ahead;       // bit i: a wall ahead in the i-th cell, if the path curves there (0: none)
+    float front_long;           // mm the front pair reads long (light on it: short, < 0)
     uint32_t seed;
 } plant_t;
 

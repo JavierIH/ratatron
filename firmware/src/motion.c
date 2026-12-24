@@ -130,6 +130,7 @@ static float align_ref = FRONT_WALL_REF_MM;     // mm
 static float race_accel = RACE_ACCEL_MM_S2;     // mm/s^2
 static float carry = 1.0f;                      // share of the lateral error before a curve carried past it (path_carry())
 static float front_curve = CURVE_FRONT_MAX_MM;  // mm
+static float front_long;                        // mm the front pair reads long in this light, by where the curves it moved ended
 static float late_margin = SEARCH_LATE_MARGIN_MM;   // mm
 static float settle_mm = SETTLE_MM, settle_deg = SETTLE_DEG;
 static float curve_chain = CURVE_CHAIN_SPEED;   // mm/s
@@ -210,6 +211,12 @@ void motion_tick_1ms(void){
             }
             steer_cfg.kp = how.align ? 0.0f : params.kp;
             heading = steer_step(&steer, &steer_cfg, ir_mm(IR_SL), ir_mm(IR_SR), CONTROL_DT_S, fwd.delta, how.gain);
+            if(run.by_front && steer.seen){
+                // A curve that started late ended that much outside (past the clamp, lost: no lesson).
+                if(fabsf(steer.first) < steer_cfg.error_max_mm)
+                    front_long += CURVE_FRONT_LEARN * (float)run.by_front * (steer.first - steer.expected);
+                run.by_front = 0;
+            }
             static const uint8_t WALL_LEDS[4] = {0x00, 0x07, 0x38, 0x3F};   // none, right, left, both
             leds_set_mask(WALL_LEDS[steer.wall & 3u]);
         }
@@ -493,7 +500,7 @@ static void curve_by_front(float ir_at){
     const float fl = ir_mm(IR_FL), fr = ir_mm(IR_FR);
     if(fabsf(fl - fr - (float)FRONT_SQUARE_OFFSET_MM) > FRONT_IR_MAX_DIFF_MM) return;
     __disable_irq();        // SysTick steps the path
-    path_front(&run, ir_at, 0.5f * (fl + fr), align_ref, front_curve);
+    path_front(&run, ir_at, 0.5f * (fl + fr), align_ref + front_long, front_curve);
     __enable_irq();
 }
 
@@ -633,6 +640,7 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
                   (int)ir_mm(IR_SR), sides);
         }
         if(run.scale_min < 0.995f) print(" pace=%d%%", (int)(100.0f * run.scale_min + 0.5f));
+        if(run.curves) print(" front=%smm", format_fixed2(dist, sizeof(dist), front_long));
         // By the walls (mm read), deg the robot really pointed to the right of its encoders: what the turn before missed by.
         if(steer.read > 0.0f) print(" yaw=%s/%dmm", format_fixed2(dist, sizeof(dist), -steer_parallel(&steer)), (int)steer.read);
         print_errors(&g);
@@ -880,9 +888,9 @@ void motion_curve_info(uint8_t line){
     else{
         // WHEEL_DIFF in millionths: format_fixed() stops at 3 decimals.
         const float ppm = control_cfg.wheel_diff * 1e6f;
-        print("@D INFO curve_pre=%s curve_post=%s wheel_diff_ppm=%d\n",
+        print("@D INFO curve_pre=%s curve_post=%s wheel_diff_ppm=%d front_long=%s\n",
               format_fixed(a, sizeof(a), c.pre, 1), format_fixed(b, sizeof(b), c.post, 1),
-              (int)(ppm + (ppm < 0.0f ? -0.5f : 0.5f)));
+              (int)(ppm + (ppm < 0.0f ? -0.5f : 0.5f)), format_fixed(d, sizeof(d), front_long, 1));
     }
 }
 

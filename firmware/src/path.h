@@ -57,6 +57,7 @@ typedef struct {
     float carry;            // mm later that what follows the next curve comes (path_carry())
     float late;             // mm the next curve starts later than it should, for want of room (path_shift())
     uint16_t front_n;       // readings of the wall ahead of the next curve so far (path_front())
+    int8_t by_front;        // the last curve's direction, if the wall ahead moved its start (cleared once learnt from)
     uint8_t curves;         // curves finished
     uint8_t hold;           // brake to a stop on the path and wait there (PAUSE)
     uint8_t done;
@@ -81,7 +82,8 @@ void path_shift(path_run_t *r, float mm);
 // but how far behind (a curve to the right) or ahead (left) it is, so all that follows comes that much later or sooner.
 void path_carry(path_run_t *r, float left);
 // The front pair read `mm` (mean) at `ir_at`, `ref` at a cell's centre. If that is the wall ahead in the next curve's
-// cell, within `max_off` mm of where the path has it, the curve moves there: by the mean of the readings since the last.
+// cell, within `max_off` mm of where the path has it, the curve moves there: by the mean of the readings since the last,
+// the path's own place weighing as CURVE_FRONT_PRIOR of them.
 void path_front(path_run_t *r, float ir_at, float mm, float ref, float max_off);
 
 // The centring at this point of the path (`at`: where the robot is; `ir_at`: where the side IR's readings are from).

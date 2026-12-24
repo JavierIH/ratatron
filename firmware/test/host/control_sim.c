@@ -340,7 +340,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
     steer_t st;
     steer_reset(&st);
     uint8_t blind = 0;
-    float held_l = FAR_MM, held_r = FAR_MM, held_front = FAR_MM;
+    float held_l = FAR_MM, held_r = FAR_MM, held_front = FAR_MM, front_long = 0.0f;
     rng = p->seed;
     // The path as planned, one point per step (<= 1 mm apart), with its distance: the reference's own moves (path_carry()).
     enum { STEPS = 30000 };
@@ -431,8 +431,13 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
                 steer_config_t now_k = *sk;
                 if(how.align) now_k.kp = 0.0f;
                 heading = steer_step(&st, &now_k, held_l, held_r, dt, fwd.delta, how.gain);
+                if(pr.by_front && st.seen){
+                    if(fabsf(st.first) < sk->error_max_mm)
+                        front_long += CURVE_FRONT_LEARN * (float)pr.by_front * (st.first - st.expected);
+                    pr.by_front = 0;
+                }
             }
-            if(p->walls_ahead) path_front(&pr, fwd_at_ir, held_front, FRONT_WALL_REF_MM, CURVE_FRONT_MAX_MM);
+            if(p->walls_ahead) path_front(&pr, fwd_at_ir, held_front + p->front_long, FRONT_WALL_REF_MM + front_long, CURVE_FRONT_MAX_MM);
         }
         control_step(&c, &k, &fwd, &rot, heading, dl, dr, dt);
         if(abs(c.pwm_l) > r.pwm_max) r.pwm_max = abs(c.pwm_l);
