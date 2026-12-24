@@ -28,7 +28,9 @@ Without the robot:
   sim's skids are the CAD's: race 2.6 on 58 real mazes, the same maps,
   3 failed vs 4 with the old skids (the same 3), 5 wall touches vs 11, same times.
 - The local analysis scripts, `temp/sim-analysis/` (11-23) and `temp/fastsim/`
-  (12-23, the whole firmware in 0.1 s a race), belong in ratasim.
+  (12-23, the whole firmware in 0.1 s a race), belong in ratasim. And its console
+  with the robot's queue (`uart_queue.py` there: 8 messages, 960 bytes/s): as it is
+  it never fills, and hid lines that the robot would have dropped (12-24).
 - The competition gives 7 minutes for the search and the races
   together (the user, 11-13): the OPTIM phase stays as it is.
 - Next by `docs/roadmap.md`: the large maze (issue 11, deferred until a
