@@ -440,7 +440,10 @@ float motion_ticks_per_mm(void){
     return control_cfg.ticks_per_mm;
 }
 
-void motion_leg_timing_reset(void){
+// The start cell has two side walls: its first mm tell the light, whatever it was where the robot ran before.
+void motion_begin_run(void){
+    steer.light = steer.lit = 0.0f;
+    ir_set_light(0.0f);
     memset(&leg_timing, 0, sizeof(leg_timing));
 }
 

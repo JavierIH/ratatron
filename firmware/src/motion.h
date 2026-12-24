@@ -96,9 +96,10 @@ uint8_t motion_abort_requested(void);
 void motion_set_paused(uint8_t paused);
 void motion_set_step_mode(uint8_t on);
 uint8_t motion_step_mode(void);
-// The search legs' decisions on the way: worst planner time and pops, and how many came late.
-void motion_leg_timing_reset(void);
+// A run starts: the light is learnt afresh (the robot may come from another place), the legs' timing starts at 0.
+void motion_begin_run(void);
 float motion_ticks_per_mm(void);        // WHEEL_TICKS_PER_MM, or TUNE TICKS_MM
+// The search legs' decisions on the way: worst planner time and pops, and how many came late.
 void motion_leg_timing_report(void);
 
 #endif // MOTION_H

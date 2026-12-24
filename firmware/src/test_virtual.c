@@ -141,7 +141,7 @@ void motion_indicate(indication_t what){
 // ---- Robot only: nothing to drive -------------------------------------------------------
 
 void motion_stop(void){ wheels_set(0, 0); }
-void motion_leg_timing_reset(void){}
+void motion_begin_run(void){}
 void motion_leg_timing_report(void){}
 float motion_ticks_per_mm(void){ return WHEEL_TICKS_PER_MM; }
 

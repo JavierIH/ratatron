@@ -198,7 +198,7 @@ static void run_mode(uint8_t m){
         }
         else{
             run_result_t r = RUN_FAILED;
-            motion_leg_timing_reset();
+            motion_begin_run();
             switch(m){
                 case MODE_SEARCH:       r = search_explore(); break;
                 case MODE_FOLLOW_LEFT:  r = search_wall_follow(1); break;
