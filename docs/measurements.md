@@ -248,8 +248,10 @@ The numbers behind the constants that docs/design.md does not already give
   | irregular curves on a floor that turns the robot, to the goal, 9468 | 504 | 264 |
   | there and back | 953 | 518 |
 
-  No time lost or won. With the posts flush with the walls 77 -> 19 there and
-  back, 8 mm nearer 155 -> 28. `STEER_POST_MM` (irregular robots, 3156 races): 0
+  No time lost or won. The constant need not fit the venue's posts, there and
+  back: flush with the walls 77 -> 19 of 4734, 8 mm nearer than them 155 -> 28,
+  14 mm 55 -> 9 of 1578, 20 mm 114 -> 56 (searches 44 -> 7 and 128 -> 89 of 526).
+  `STEER_POST_MM` (irregular robots, 3156 races): 0
   316, 150 179, 200 177, 300 175, 450 175, 700 188.
 - `CURVE_CHAIN_SPEED` 400 is from before the carry and the drift: with them,
   chains at 480 (`TUNE CURVE_CHAIN 480`, to try on the robot) finish as often
