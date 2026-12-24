@@ -354,12 +354,16 @@ search leg; the dump comes when the run ends).
     per mm off-centre, `KD` deg per mm the error changes): no yaw to learn,
     no delay to predict. Test centring changes with crooked (30-35 deg) and
     off-centre starts too, not only with the few degrees a turn leaves: the
-    old controller passed those and ran a crooked robot along a wall.
+    old controller passed those and ran a crooked robot along a wall. Between
+    two walls SL + SR says what the side pair reads off (the venue's light):
+    half of it is taken off a wall read alone (`STEER_PAIR_MM`).
   - Races' position (12-23, `docs/faults/race-position-2026-12-23.md`; not yet
     on the robot): the lateral error before a curve is along-track after it, the
-    wall ahead says where a curve starts, and curves run parallel to the walls
-    at a heading learnt from curve to curve. Check a change to any of it with
-    `ratatron rules` first (the real recordings), then in the simulator.
+    wall ahead says where a curve starts (weighed against the path's own place;
+    what the venue's light does to it is learnt from where the curves end), and
+    curves run parallel to the walls at a heading learnt from curve to curve.
+    Check a change to any of it with `ratatron rules` first (the real
+    recordings; `--light 50`: in a brighter venue), then in the simulator.
   - Side walls are read on the way in (`SIDE_PASS_MM`), not at the stop
     (posts give phantoms); right after a turn only "no wall" is recorded.
     Squaring on a front wall only within `SQUARE_MAX_SKEW_MM`.
@@ -374,9 +378,9 @@ search leg; the dump comes when the run ends).
     `OPTIMIZE_MAX_STEPS` 800 (400 left 3 of 520 real mazes short) in the search's OPTIM phase.
 - Memory: the map and planner are sized for 16x16 in every build
   (`PRACTICE_MAZE` only changes the goal). With the tools (`practice`,
-  `dev`): RAM 79.7 % (~4.1 KB left for the stack, ~1.5 KB of it
-  used), flash 95.1 % of 62 KB (3.0 KB left); `competition`: RAM 48.0 %,
-  flash 86.2 % (8.6 KB left).
+  `dev`): RAM 79.8 % (~4.1 KB left for the stack, ~1.5 KB of it
+  used), flash 95.8 % of 62 KB (2.6 KB left); `competition`: RAM 48.1 %,
+  flash 86.7 % (8.3 KB left).
   Keep that headroom: report sizes after every change,
   reuse buffers (the search's legs borrow the speed run's route buffer).
 - Health checks and clock (details in `docs/design.md`): `STATUS` shows the

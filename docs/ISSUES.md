@@ -36,10 +36,13 @@ Without the robot:
 
 - Issue 25, where a race loses its position (12-23, branch `race-speed`,
   `docs/faults/race-position-2026-12-23.md`): on the recordings of the 57 real
-  races, the lateral error after a curve goes from 11.3 to 5.6 mm rms with the
+  races, the lateral error after a curve goes from 11.3 to 5.4 mm rms with the
   new rules (`ratatron rules`, no simulator); simulated, races that reach the
   goal of 526 real mazes 78 to 99 %, 1-2 % sooner (on a floor that kicks the
-  heading 2 deg every 720 mm, 51 to 97 %). Not on the robot yet. Next:
+  heading 2 deg every 720 mm, 51 to 97 %). A venue's light, which made every
+  curve start early, is learnt as it runs (12-24): with 150 counts more, 98 % of
+  the races to the goal and 97 % of the searches (develop: 71 and 52). Not on
+  the robot yet. Next:
   the plan of `docs/testing.md`, then delete what showed nothing and the knobs,
   and merge.
 

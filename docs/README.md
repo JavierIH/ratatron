@@ -11,7 +11,7 @@
 | [testing.md](testing.md) | what was validated on the robot, getting ready for a 16x16 without one, the competition checklist |
 | [mazes.md](mazes.md) | the practice maze's test layouts A-I, drawn |
 | [roadmap.md](roadmap.md) | what to do next, in order: robustness, simplicity, efficiency, each with its numbers |
-| [lighting.md](lighting.md) | the venue's light on the IR: the manual check, and the automatic one that was tried and removed (issue 21) |
+| [lighting.md](lighting.md) | the venue's light on the IR: the manual check, what the robot learns of it as it runs, and the automatic check that was tried and removed (issue 21) |
 | [review.md](review.md) | outside reviews of the project (2026-10-04, 2026-10-22: paused, its to-do list and questions) and the work plan |
 | [faults/freezes.md](faults/freezes.md) | the flash wedges (2026-09): the investigation |
 | [faults/oshwdem2026.md](faults/oshwdem2026.md) | OSHWDEM 2026: the lost map, the flash wedge's cause (motor transients) and fix, other faults |
@@ -19,7 +19,7 @@
 | [faults/front-ir-offset-2026-11-17.md](faults/front-ir-offset-2026-11-17.md) | the front IR ~6 mm short of `FRONT_WALL_REF_MM` (stops before the centre), FR's cubic 10 % steep; `calib.txt` obsolete |
 | [faults/race-slip-2026-11-17.md](faults/race-slip-2026-11-17.md) | a race into the inner post with dirty wheels, and the run-up that slips at `ACCEL` 3000 (now 2000) |
 | [faults/chained-curves-2026-11-23.md](faults/chained-curves-2026-11-23.md) | the races' errors in the simulator (528 mazes): curves in consecutive cells drift, yawed stops after a last curve; the centring between curves (races failed 5.4 -> 0.8 %) |
-| [faults/race-position-2026-12-23.md](faults/race-position-2026-12-23.md) | where a race loses its position, from the recordings of the real races (lateral errors become along-track ones, the wall ahead, the encoders' heading drift), and the rules since: 11.3 -> 5.6 mm off the line after a curve on those recordings; not yet on the robot |
+| [faults/race-position-2026-12-23.md](faults/race-position-2026-12-23.md) | where a race loses its position, from the recordings of the real races (lateral errors become along-track ones, the wall ahead, the encoders' heading drift), and the rules since: 11.3 -> 5.4 mm off the line after a curve on those recordings, and in a venue's light; not yet on the robot |
 
 Logs and recordings before 2026-10-06 are in Spanish. The firmware's
 messages now read: `fin=` `end=`, `lados=` `sides=`, `PARED` `WALL`,

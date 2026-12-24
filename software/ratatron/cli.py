@@ -4,7 +4,7 @@
     ratatron send CMD ...       commands through the shared link, and the answers
     ratatron monitor            the live maze monitor and console
     ratatron calib CSV ...      reports from calibration recordings
-    ratatron rules [CSV ...]    the races' position rules on the robot's own recordings
+    ratatron rules [CSV ...]    the races' position rules on the robot's own recordings (--light N: in a venue's light)
     ratatron cycles ELF         the planner's cost on an emulated Cortex-M3
     ratatron dashboard          the diag_test firmware's panel
     ratatron flash ENV          build and flash the robot (competition, practice, dev, virtual)

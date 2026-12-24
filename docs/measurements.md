@@ -152,10 +152,10 @@ The numbers behind the constants that docs/design.md does not already give
   rms after a curve with and without it, `ratatron rules`); the quarter turns of
   09-27 had said the same (centres at 88.1 and 75.3: -1.6). With 50 and 100
   counts of light on those recordings, 7.1 and 10.1 mm become 6.3 and 8.7.
-  Simulated searches that end well (1052 each): at home 98.9 -> 99.1 %, +100
-  counts 93.2 -> 99.1, +150 57.5 -> 97.0, a lamp of 200 to the east 89.8 ->
-  97.6; averaged over 300 mm 99.4, 98.5, 97.7, 96.3; over 3000 99.1, 98.8,
-  94.7, 98.0.
+  Simulated searches that end well (1052 each), without it and with it: at home
+  98.9 and 98.8 %, +100 counts 93.5 and 98.5, +150 57.9 and 97.2, a lamp of 200
+  to the east 90.8 and 96.9. The average's length, in those last three: 300 mm
+  98.5, 97.7 and 96.3 %; 1000 99.1, 97.0 and 97.6; 3000 98.8, 94.7 and 98.0.
 - Taking the darkest reading so far off all four sensors, the light itself, was
   left out: the front pair only reads dark (27-33 counts) with over 450 mm free
   ahead. Real raw FL / FR by the mm a perfect pair would read (208 moves that

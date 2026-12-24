@@ -43,11 +43,14 @@ look at the recording before going on.
 
    | | curve 1 late | lateral after curves 1-6, mm |
    |---|---|---|
-   | as flashed | 0 mm | 0, +1, 0, +2, 0, -1 |
-   | `FRONT_CURVE 0` | -15 | -14, +2, -2, 0, +3, +1 |
-   | the races before | -15 | -13, +5, -8, +5, -7, -1 |
+   | as flashed | -3 mm | -4, +3, +2, +1, +1, -3 |
+   | `FRONT_CURVE 0` | -15 | -15, +1, -2, 0, +2, +1 |
+   | the races before | -16 | -14, +7, -12, +10, -9, -3 |
 
-   Then `RESET`: the rules on again, the map from the flash.
+   The third may touch on the way back (1 of 30 simulated). Every move's line
+   carries `light=SIDES/FRONTmm`, what the side and front pairs are learnt to read
+   off: at home about -2 to 0 and within +-6; 50 counts of light, -9 and -11.
+   Then `RESET`: the rules on again, both at 0, the map from the flash.
 5. **Speed.** From the centre, with `CAL RUN`: `MODE 2 5`, `MODE 2 6`, then
    `MODE 2 6` after `TUNE CURVE_CHAIN 480`. To the goal (`t=` in the first
    `route` line): 3.3, 3.3 and 2.9 s simulated, against 3.43 on 11-17. The
@@ -58,7 +61,7 @@ look at the recording before going on.
 
 Afterwards: commit the logs and recordings. A rule that shows nothing goes, the
 values that won go into `robot_config.h`, and so do the temporary knobs
-(`CARRY`, `FRONT_CURVE`, `STEER_DRIFT`, `ALIGN_REF`, `RACE_ACCEL`,
+(`CARRY`, `FRONT_CURVE`, `STEER_DRIFT`, `STEER_PAIR`, `ALIGN_REF`, `RACE_ACCEL`,
 `CURVE_CHAIN`, `CURVE_PRE_SLIP`, `CURVE_PRE_V0`) with what only they used.
 
 Then, by `docs/roadmap.md`: the large maze (a long stretch), with it the two
@@ -387,8 +390,11 @@ for the 9600-baud UART (the 2001 pops are ~8 ms). Fix: issue 15 (a).
   also puts the goal back to 7 7 8 8 (after any `GOAL` used to practise).
   `STATUS` must show `goal (7,7)-(8,8)`.
 - Battery full; `STATUS`: no "!!", stack margin, flash slots free.
-- The light, by eye (`docs/lighting.md`): `IR` in the start cell facing
-  north must read FL and FR above ~220 mm, SL ~89, SR ~76; with the robot
+- The light, by eye (`docs/lighting.md`): `IR` with the robot held up,
+  nothing within half a metre ahead or to the sides: the four `raw` at 20-30, as
+  at home. What is over that is the venue's light: up to ~150 the search and the
+  races cope (simulated), over it shade the maze. In the start cell facing
+  north it must read FL and FR above ~220 mm, SL ~89, SR ~76; with the robot
   held in a cell open to the right, SR above 160. A reflective floor
   reads as walls too (a room floor gave FR ~70 and SL 40-60 in patches, a
   phantom wall the centring follows).

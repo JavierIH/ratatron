@@ -12,6 +12,15 @@ see, a large shift, the checklist's `IR` shows too:
 - An open right side (the robot by hand in a cell without that wall): SR
   above 160 mm (~182 at home). Under 140 it is a phantom wall: shade the
   maze or the lamp; the firmware has no correction.
+- The robot held up, nothing within half a metre: `IR`'s four `raw` are the
+  dark ones, 20-30 at home (20-27 the darkest of each sensor in 32 sessions).
+  What is over that is the light.
+
+Since 12-24 the robot makes up for part of it as it runs, with no routine and
+nothing to press (`faults/race-position-2026-12-23.md`, section 5): between two
+walls it learns what the side pair reads off, for when there is only one, and a
+race learns from where its curves end what the front pair does. Simulated, the
+search and the races hold up to ~150 counts; not on the robot yet.
 
 The rest of this file is the proposal as it was, for whoever tries again:
 an automatic check needs something the placement does not move (the
