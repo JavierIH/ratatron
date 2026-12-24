@@ -150,10 +150,10 @@ root; everything else from the root):
 - `software/tests/` (`python3 -m unittest discover -s software/tests`):
   monitor and calibration analysis tests. They replay `--transcript` output,
   so they also check that the monitor's planner makes the same decisions as
-  the firmware. `ratatron test [--sim]` runs everything (host tests, small
-  planner queue, these, a simulator search); `ratatron flash ENV` flashes.
-- CI (`.github/workflows/ci.yml`) builds all envs, runs the test suites
-  and a search in the simulator.
+  the firmware. `ratatron test` runs everything (host tests, small planner
+  queue, these); `ratatron flash ENV` flashes.
+- CI (`.github/workflows/ci.yml`) builds all envs and runs the test suites; the
+  whole firmware on a simulated robot, in ratasim.
 
 **Flashing quirk**: the ST-Link V2 clone has old firmware that only supports
 the deprecated HLA transport. `upload_protocol = custom` calls openocd with

@@ -376,7 +376,8 @@ And a light that changes along the way (section 5).
 
 On the robot, the turn in place: 3.6 deg rms, made in the turn itself, not in the
 braking before it nor in the launch after it (`docs/measurements.md`). A gentler
-one may slip less: `TACCEL` 2500 and 3500, in the plan.
+one (`TACCEL`) may slip less, but with the posts there is little left to win: not
+in the plan. `ratatron calib --turns` tells them apart in one log, if it is tried.
 
 The curve of `kilkai` that ended 28 mm inside (`chained-curves-2026-11-23.md`,
 section 6) leads into 13 such cells, so a couple of degrees at its end are
