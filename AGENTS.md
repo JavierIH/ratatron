@@ -354,16 +354,20 @@ search leg; the dump comes when the run ends).
     per mm off-centre, `KD` deg per mm the error changes): no yaw to learn,
     no delay to predict. Test centring changes with crooked (30-35 deg) and
     off-centre starts too, not only with the few degrees a turn leaves: the
-    old controller passed those and ran a crooked robot along a wall. Between
-    two walls SL + SR says what the side pair reads off (the venue's light):
-    half of it is taken off a wall read alone (`STEER_PAIR_MM`).
+    old controller passed those and ran a crooked robot along a wall.
+  - Another light or other walls than home's (12-24; not yet on the robot):
+    between two walls SL + SR says how much brighter or darker the sides read, and
+    `ir_mm()` takes it off the four sensors (`ir_as_home()`, `TUNE LIGHT 0`: not),
+    learnt afresh in each run's start cell (`motion_begin_run()`): compare with raw
+    counts, not mm, when calibrating (`docs/measurements.md`).
   - Races' position (12-23, `docs/faults/race-position-2026-12-23.md`; not yet
     on the robot): the lateral error before a curve is along-track after it, the
-    wall ahead says where a curve starts (weighed against the path's own place;
-    what the venue's light does to it is learnt from where the curves end), and
-    curves run parallel to the walls at a heading learnt from curve to curve.
+    wall ahead says where a curve starts (weighed against the path's own place),
+    and curves run parallel to the walls at a heading learnt from curve to curve.
+    What the front pair reads off, before a curve and at a stop, is learnt from
+    where the robot ends up (`FRONT_LEARN`).
     Check a change to any of it with `ratatron rules` first (the real
-    recordings; `--light 50`: in a brighter venue), then in the simulator.
+    recordings; `--light 100`, `--walls 0.85`: another venue), then in the simulator.
   - Side walls are read on the way in (`SIDE_PASS_MM`), not at the stop
     (posts give phantoms); right after a turn only "no wall" is recorded.
     Squaring on a front wall only within `SQUARE_MAX_SKEW_MM`.
@@ -378,9 +382,9 @@ search leg; the dump comes when the run ends).
     `OPTIMIZE_MAX_STEPS` 800 (400 left 3 of 520 real mazes short) in the search's OPTIM phase.
 - Memory: the map and planner are sized for 16x16 in every build
   (`PRACTICE_MAZE` only changes the goal). With the tools (`practice`,
-  `dev`): RAM 79.8 % (~4.1 KB left for the stack, ~1.5 KB of it
-  used), flash 95.8 % of 62 KB (2.6 KB left); `competition`: RAM 48.1 %,
-  flash 86.7 % (8.3 KB left).
+  `dev`): RAM 79.9 % (~4.1 KB left for the stack, ~1.5 KB of it
+  used), flash 96.4 % of 62 KB (2.2 KB left); `competition`: RAM 48.2 %,
+  flash 87.2 % (7.9 KB left).
   Keep that headroom: report sizes after every change,
   reuse buffers (the search's legs borrow the speed run's route buffer).
 - Health checks and clock (details in `docs/design.md`): `STATUS` shows the

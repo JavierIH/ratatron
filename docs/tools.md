@@ -10,7 +10,7 @@ tools run from this repository). `ratatron COMMAND -h` lists each one's options.
 | `ratatron monitor` | the live maze monitor and console (below) |
 | `ratatron calib CSV ...` | reports and suggested constants from calibration recordings ([usage.md](usage.md)) |
 | `ratatron calib --turns LOG ...` | what the turns in place of a search missed by (its `LOG 2` lines: `yaw=`), and the `TURNTICKS` this floor needs |
-| `ratatron rules [--light COUNTS] [CSV ...]` | the races' position rules (`path.c`, `control.c`) on the robot's own `CAL RUN` races, no simulator: mm off the line after each curve, as recorded and with each rule on and off; `--light`, with that many counts of a venue's light on every IR reading |
+| `ratatron rules [--light COUNTS] [--walls K] [CSV ...]` | the races' position rules (`path.c`, `control.c`) on the robot's own `CAL RUN` races, no simulator: mm off the line after each curve, as recorded and with each rule on and off; in another venue: `--light`, that many counts of light on every IR reading, `--walls`, walls that reflect K times as much |
 | `ratatron cycles ELF [maze]` | the planner's cost on an emulated Cortex-M3 (`pip install -e "software[cycles]"`) |
 | `ratatron dashboard` | the `diag_test` firmware's LED, IR and encoder panel |
 | `ratatron flash ENV` | builds and flashes `competition`, `practice`, `dev` or `virtual` |

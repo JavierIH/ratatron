@@ -12,7 +12,7 @@ state of each issue in `ISSUES.md`.
 - Simulator: 523 of 523 searches end with the optimal path verified,
   182 s on average; 0 searches fail in 4184 with 3 % noise (4 before
   11-11); the race's route to the goal takes 17.5 s at 900/400.
-  `make -C firmware/test/host`: 9961 checks; tools: 41 tests.
+  `make -C firmware/test/host`: 10003 checks; tools: 42 tests.
 - Robot: flashed 11-13 (`practice`) with all of it, and validated that
   day (`docs/testing.md`, session of 11-13): the wall-end hold of the
   centring (GitHub issue #1), `IR_DELAY_MS` 22, races that only read the
@@ -20,8 +20,8 @@ state of each issue in `ISSUES.md`.
 - Races, since 12-23 on the branch `race-speed`, still to run on the robot:
   they correct their place along the route
   (`docs/faults/race-position-2026-12-23.md`).
-- Sizes on it: `competition` RAM 48.1 %, flash 86.7 % (8.3 KB free);
-  `practice`/`dev` RAM 79.8 %, flash 95.8 % (2.6 KB free; the knobs of the
+- Sizes on it: `competition` RAM 48.2 %, flash 87.2 % (7.9 KB free);
+  `practice`/`dev` RAM 79.9 %, flash 96.4 % (2.2 KB free; the knobs of the
   next session go after it).
 
 ## Rules that hold (do not break them)
@@ -56,12 +56,13 @@ In order. The first two are worth more than any new code.
 3. **Record every competition run.** The race 2.4 crash at OSHWDEM
    (issue 17) has no log, so it cannot be explained. `ratatron connect`
    running and `LOG 2` at every run; a crash with a log is a fix.
-4. **The light.** The IR have no ambient subtraction and the hardware is
-   fixed: every wall reads nearer. Since 12-24 the robot learns how much as it
-   runs (`faults/race-position-2026-12-23.md`, section 5): simulated, search and
-   races hold up to ~150 counts (over half the searches failed there before).
-   Past ~200 an open right side reads as a wall: the defence is the checklist's
-   `IR` reading and shade. Nobody has measured a venue: note its `raw`.
+4. **The venue's light and walls.** The cubics are this house's: the IR have no
+   ambient subtraction, and walls that reflect 15 % less read 10-15 mm farther.
+   Since 12-24 the robot learns the difference between two walls and takes it off
+   the four sensors (`faults/race-position-2026-12-23.md`, section 5), in
+   recordings and simulation only. Nobody has measured a venue: note the `raw` and
+   the `light` of its `IR`. What is left is light that changes along the way, a
+   strong lamp from one side or the sun on part of the maze: shade it.
 5. **What noise still does** (3 % of readings wrong, far more than the
    robot's): 1 race in ~3000 stops at a wall on a passage two wrong
    sightings verified, and 7 in 6000 end at the start for a wall "seen"

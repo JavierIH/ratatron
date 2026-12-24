@@ -8,30 +8,30 @@ the test layouts: docs/mazes.md.
 
 The races' position rules (`docs/faults/race-position-2026-12-23.md`), which
 only recordings and the simulator have seen. One flash, one search and 6 or 7
-races. Every command below was rehearsed in this order in the simulator.
+races. Every command below was rehearsed in this order in the simulator (but
+the `RESET`: its chip does not reboot).
 
 Before: branch `race-speed`, `ratatron flash practice` (a saved map survives,
-step 3 erases it), battery charged, wheels and floor clean, layout E
+step 2 erases it), battery charged, wheels and floor clean, layout E
 (`mazes.md`). `ratatron connect &`, then `ratatron send`.
 
 Stop at the first contact, `!!` line, `End: FAILED` or lateral over 20 mm, and
 look at the recording before going on.
 
 1. **Boot.** `STATUS`: no `!!`, stack never used over 3 KB. After the races:
-   SysTick worst under ~460 us (424-444 on 11-13, with the recorder).
-2. **The front reference, without a ruler.** Robot in the start cell, facing
-   north: `CAL STRAIGHT 2 300`, `IR` (F = the mean of FL and FR), `CAL TURN 1`,
-   `IR` (SL), `CAL TURN -1` twice, `IR` (SR). A centred robot reads F - (SL -
-   89), and F - (SR - 76): their mean should be 85-91. If not, `TUNE ALIGN_REF`
-   that mean for the session, and into `FRONT_WALL_REF_MM` after it. Back to
-   the start: `CAL TURN 1`, `CAL TURN 2`, `CAL STRAIGHT 2 300`, `CAL TURN 2`.
-3. **A search.** `ERASE`, `HOME`, `LOG 2`, `MODE 1`, `START`: `End: OK`, ~31
+   SysTick worst under ~470 us (424-444 on 11-13, with the recorder; taking the
+   light off adds ~10 by its operations, not measured).
+2. **A search.** `ERASE`, `HOME`, `LOG 2`, `MODE 1`, `START`: `End: OK`, ~31
    actions, `late 0`, the map as drawn, cost 24. The `front aligned` lines go
-   both ways (64 of 65 went backwards before). Then `ratatron calib --turns` on
+   both ways (64 of 65 went backwards before). Every move's line ends with what
+   the robot has learnt, `light=COUNTS front=STOP/CURVEmm`; by the recordings,
+   here: light 0 to 15 (counts the sides read over home's: negative, walls that
+   reflect less), STOP towards -4 (it was a step of its own, by hand: the front
+   reference), CURVE 0 until a race. Then `ratatron calib --turns` on
    the session's log: what the turns miss by, never measured in a search.
    Expected `TURNTICKS 403 is right` and sd 1.5-2 deg; over 2.5, a second search
    with `TACCEL 2500` to see if gentler turns miss by less.
-4. **The rules, on and off.** Three races 2.4, the robot each time 15 mm behind
+3. **The rules, on and off.** Three races 2.4, the robot each time 15 mm behind
    the start cell's centre (40 mm from its back to the wall behind, 55 when
    centred), each with `HOME`, `MODE 2 4`, `CAL RUN`, `START`:
    - as flashed;
@@ -43,26 +43,25 @@ look at the recording before going on.
 
    | | curve 1 late | lateral after curves 1-6, mm |
    |---|---|---|
-   | as flashed | -3 mm | -4, +3, +2, +1, +1, -3 |
-   | `FRONT_CURVE 0` | -15 | -15, +1, -2, 0, +2, +1 |
-   | the races before | -16 | -14, +7, -12, +10, -9, -3 |
+   | as flashed | -3 mm | -3, +1, 0, +1, +1, +1 |
+   | `FRONT_CURVE 0` | -16 | -13, +4, 0, +2, +2, +1 |
+   | the races before | -15 | -14, +5, -11, +8, -7, -1 |
 
-   The third may touch on the way back (1 of 30 simulated). Every move's line
-   carries `light=SIDES/FRONTmm`, what the side and front pairs are learnt to read
-   off: at home about -2 to 0 and within +-6; 50 counts of light, -9 and -11.
-   Then `RESET`: the rules on again, both at 0, the map from the flash.
-5. **Speed.** From the centre, with `CAL RUN`: `MODE 2 5`, `MODE 2 6`, then
+   (30 robots, 2-6 mm sd between them.) Then `RESET`: the rules on again, what
+   was learnt at 0, the map from the flash.
+4. **Speed.** From the centre, with `CAL RUN`: `MODE 2 5`, `MODE 2 6`, then
    `MODE 2 6` after `TUNE CURVE_CHAIN 480`. To the goal (`t=` in the first
    `route` line): 3.3, 3.3 and 2.9 s simulated, against 3.43 on 11-17. The
    `curves:` line under 8 mm rms in each (11.3 the recordings before), the
    first straight parallel to the walls within 2 deg.
-6. Only if 5 was clean and the battery holds: the last one again with `TUNE
+5. Only if 4 was clean and the battery holds: the last one again with `TUNE
    RACE_ACCEL 2500`, the first straight still within 2 deg.
 
 Afterwards: commit the logs and recordings. A rule that shows nothing goes, the
 values that won go into `robot_config.h`, and so do the temporary knobs
-(`CARRY`, `FRONT_CURVE`, `STEER_DRIFT`, `STEER_PAIR`, `ALIGN_REF`, `RACE_ACCEL`,
-`CURVE_CHAIN`, `CURVE_PRE_SLIP`, `CURVE_PRE_V0`) with what only they used.
+(`CARRY`, `FRONT_CURVE`, `FRONT_LEARN`, `STEER_DRIFT`, `LIGHT`, `ALIGN_REF`,
+`RACE_ACCEL`, `CURVE_CHAIN`, `CURVE_PRE_SLIP`, `CURVE_PRE_V0`) with what only they
+used.
 
 Then, by `docs/roadmap.md`: the large maze (a long stretch), with it the two
 ways to search compared and the legs at 600.
@@ -390,14 +389,16 @@ for the 9600-baud UART (the 2001 pops are ~8 ms). Fix: issue 15 (a).
   also puts the goal back to 7 7 8 8 (after any `GOAL` used to practise).
   `STATUS` must show `goal (7,7)-(8,8)`.
 - Battery full; `STATUS`: no "!!", stack margin, flash slots free.
-- The light, by eye (`docs/lighting.md`): `IR` with the robot held up,
-  nothing within half a metre ahead or to the sides: the four `raw` at 20-30, as
-  at home. What is over that is the venue's light: up to ~150 the search and the
-  races cope (simulated), over it shade the maze. In the start cell facing
-  north it must read FL and FR above ~220 mm, SL ~89, SR ~76; with the robot
-  held in a cell open to the right, SR above 160. A reflective floor
-  reads as walls too (a room floor gave FR ~70 and SL 40-60 in patches, a
-  phantom wall the centring follows).
+- The light and the walls, by eye (`docs/lighting.md`): `IR` with the robot held
+  up, nothing within half a metre ahead or to the sides: the four `raw` at 20-30, as
+  at home. What is over that is the venue's light: the robot learns it, and
+  walls that reflect more or less, in each run (simulated: up to ~200 as at home;
+  over it, or with a strong lamp from one side or the sun on part of the maze,
+  shade it). After a reset (`light 0`), in the start cell facing north it must
+  read FL and FR above ~220 mm, SL ~89, SR ~76. After the search, `IR` again:
+  note its `light` (0 to 15 at home) and the `raw`; no venue has been measured
+  yet. A reflective floor reads as walls too (a room floor gave FR ~70 and SL
+  40-60 in patches, a phantom wall the centring follows).
 - With time for a trial search there: `LOG 2` before it, then `ratatron calib
   --turns` on its log. If it says another `TURNTICKS`, set it before the
   search that counts (another floor; 2 % off, three times as many fail).

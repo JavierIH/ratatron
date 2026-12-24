@@ -134,35 +134,53 @@ The numbers behind the constants that docs/design.md does not already give
   place misses by 7 mm (sd), the front pair by 3.5 and the curve itself by 4.35:
   hence `CURVE_FRONT_PRIOR` 20 readings, the path's own weight (0 to 40 tried:
   the same at home, better in the light).
-- The light moves that wall. Nothing subtracts the ambient from the IR: counts
-  added to every reading bring a wall 4-5 mm nearer per 50 on the centre line
-  and 14 at the 173-200 mm where a race reads the wall ahead, and each curve
-  starts that much early. No recording could show it: the darkest reading of
-  every sensor was 20-27 counts in the 32 sessions of 09-23 to 11-17, so this
-  house adds none. `CURVE_FRONT_LEARN` 0.15 a curve takes the pair's error in
-  this light from where the curves it moved end (0.1-0.4 tried; 0.25 and up
-  chase each curve's own scatter). The numbers with counts added to the
-  recordings (`ratatron rules --light 50`) and simulated:
-  `docs/faults/race-position-2026-12-23.md`, section 5.
-- What the side pair reads off (`STEER_PAIR_MM` 1000; `TUNE STEER_PAIR`, 0 =
-  as before 12-24; from recordings and simulation, still to validate on the
-  robot). Between two walls and near the centre SL + SR - 165 was -0.9 to -2.0
-  mm (sd 2-3) in the recordings of 09-24 to 11-17: averaged over a metre it
-  would have stayed between -0.8 and +0.1, so at home it does nothing (5.4 mm
-  rms after a curve with and without it, `ratatron rules`); the quarter turns of
-  09-27 had said the same (centres at 88.1 and 75.3: -1.6). With 50 and 100
-  counts of light on those recordings, 7.1 and 10.1 mm become 6.3 and 8.7.
-  Simulated searches that end well (1052 each), without it and with it: at home
-  98.9 and 98.8 %, +100 counts 93.5 and 98.5, +150 57.9 and 97.2, a lamp of 200
-  to the east 90.8 and 96.9. The average's length, in those last three: 300 mm
-  98.5, 97.7 and 96.3 %; 1000 99.1, 97.0 and 97.6; 3000 98.8, 94.7 and 98.0.
-- Taking the darkest reading so far off all four sensors, the light itself, was
-  left out: the front pair only reads dark (27-33 counts) with over 450 mm free
-  ahead. Real raw FL / FR by the mm a perfect pair would read (208 moves that
-  end at a wall): 90 964/968, 150 431/512, 190 286/386, 250 140/221, 270
-  115/172, 310 73/102, 350 56/56, 410 37/46. With one free cell before a wall
-  (268) it would take ~90 counts of that wall for light. And a lamp from one
-  side does not light the four alike.
+- Another light, other walls (`LIGHT_MEAN_MM` 1000, `LIGHT_PER_MM` 5.1,
+  `ir_as_home()`; `TUNE LIGHT`, 0 = as before 12-24; from recordings and
+  simulation, still to validate on the robot). The cubics are this house's.
+  Counts added to every reading bring a wall 4-5 mm nearer per 50 on the centre
+  line and 14 at the 173-200 mm where a race reads the wall ahead; walls that
+  reflect 15 % less take SL 15 mm and SR 9 farther. No recording could show it:
+  the darkest reading of every sensor was 17-27 counts in the 32 sessions of
+  09-23 to 11-17, and between two walls and near the centre SL + SR - 165 was
+  -0.9 to -2.0 mm (sd 2-3), so learnt over a metre it would have been 5 to 14
+  counts here. 5.1 counts a mm: 1 / the sum of the cubics' slopes on the centre
+  line (SL -0.109 mm a count at 905, SR -0.086 at 707).
+  - One number cannot tell light from walls that reflect more. mm rms after a
+    curve on the real races (`ratatron rules --light`, `--walls`), and simulated
+    races that do not get to the goal / nor back (1578 of each):
+
+    | taken as | walls x1.15 | x1.3 | +100 counts | +200 | +300 |
+    |---|---|---|---|---|---|
+    | light | 7.2 mm | 9.4 | 5.5 | 5.5 | 5.4 |
+    | half and half (this) | 6.0 | 6.9 | 5.6 | 6.3 | 7.4 |
+    | walls | 5.5 | 5.5 | 6.3 | 8.6 | 10.1 |
+    | light | 1.1 / 2.4 % | 3.6 / 8.7 | 0.7 / 1.2 | 0.6 / 1.8 | 0.4 / 1.2 |
+    | half and half (this) | 0.6 / 1.6 | 1.5 / 2.5 | 0.6 / 1.3 | 0.9 / 1.9 | 1.0 / 2.5 |
+    | walls | 0.9 / 1.9 | 0.4 / 1.1 | 0.7 / 1.8 | 1.3 / 2.9 | 5.5 / 9.4 |
+
+    Darker than home there is no doubt (there is no less light than none):
+    walls x0.85, 12.2 mm and 9.5 / 19.5 % left as they were, 5.4 mm and 0.5 /
+    1.5 % taking a share off.
+  - The mean's length, 250, 500 or 1000 mm: the same (0.6 / 1.2, 0.6 / 1.5 and
+    0.7 / 1.5 % at home, 4734 races each; 3.8 / 8.6, 4.2 / 8.3 and 3.9 / 7.5 with a
+    lamp of 200 counts from one side, all of it taken as light). With 200 counts on
+    every other square of 8 x 8 cells, the sun on part of the maze, the searches
+    prefer the long one: 80, 83 and 84 % end well (1052 each).
+  - Each run starts it afresh: on the recorded straights an estimate 200 counts too
+    high takes 1.3 to 2.2 m to come down, one of 300 up to 5 m and one of 400 never
+    (both walls read past `SIDE_WALL_TRACK_MM`).
+  - To calibrate the centres or the cubics, `TUNE LIGHT 0` first: with it on, SL +
+    SR reads 165 by construction. The recordings keep raw counts and the
+    `light` there was; `ratatron calib` takes it off as the robot did.
+- What the front pair reads off is learnt from where it leaves the robot
+  (`FRONT_LEARN` 0.15 of the lateral error after each turn it placed; `TUNE
+  FRONT_LEARN`, 0 = not, after a reset). Before a curve: 0.1 to 0.4 tried, from
+  0.25 up it chases each curve's own scatter. At a stop facing a wall: 56
+  recorded quarter turns ended 0.96 x (F - 83.7) mm off the next corridor's line
+  (F the front pair's mean at rest), 3.5 mm rms of scatter: 10.6 mm rms aiming at
+  94, as until 12-23, 5.3 at 88 and 4.2 learning from 88. Simulated searches with
+  the front pair 6 mm long / short: 98.1 and 98.6 % end well without it, 99.0 and
+  99.3 with it (1052 each).
 - Heading drift (`STEER_DRIFT_DEG` 1.0 a curve, `STEER_NOISE_MM` 2.0;
   `TUNE STEER_DRIFT` 0 = as before 12-23; from recordings, still to validate
   on the robot): the encoder heading that runs parallel to the walls was

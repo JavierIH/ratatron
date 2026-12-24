@@ -57,7 +57,7 @@ reference. "Stopped" = refused during a run.
 | `TELEM ON\|OFF` | `@` lines for the monitor's live map | |
 | `CONT ON\|OFF` | search with straights without stopping (ON, the default) or stopping in every cell; until reset | yes |
 | `DEFAULTS` | back to the default parameters | |
-| `IR` | sensors in mm and raw, and the encoders | |
+| `IR` | sensors in mm and raw, the `light` learnt so far (raw counts the side walls read over home's; the mm already have it off), and the encoders | |
 | `WALLS` | senses the walls right now | yes |
 | `MAP` | draws the ASCII map with the fast path | yes |
 | `GOAL x y [x1 y1]` | goal cells (e.g. `GOAL 7 7 8 8` for 16x16) | yes |

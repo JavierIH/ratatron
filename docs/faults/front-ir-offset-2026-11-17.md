@@ -99,6 +99,11 @@ centred after the turn is measured in every `CAL TURN +-1` facing a wall:
   ~6 mm nearer the wall than after the old alignment, and the alignments
   become rare. `FRONT_TRACK_REF_MM` stays at 92: its stops read ~90. The doubt of both sides keeps its reading, now
   absolute (`SIDE_CLOSE_MM` 69, it was 94 - 25).
+- Since 12-24 88 is only where it starts: a turn in place after a stop at a wall
+  shows how far off that reading was (0.96 mm off the next corridor's line per mm,
+  56 recorded turns), and 15 % of it corrects the next stops (`stop_long`, `TUNE
+  FRONT_LEARN 0`: not). On those turns, one after the other: 10.6 mm rms off the
+  line aiming at 94, 5.3 at 88, 4.2 learning from 88, 3.5 the turns' own scatter.
 - On the robot, without reflashing: `TUNE ALIGN_REF 94` is the old behaviour,
   85 the measured centre. Check: `CAL STRAIGHT 1 300` onto a wall, `IR`,
   `CAL TURN 1` (or -1), `IR`: the side now facing that wall should read SL 89

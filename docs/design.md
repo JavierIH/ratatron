@@ -43,16 +43,26 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   distance is an obstacle: brake and back up to the last cell centre passed
   (`MOVE_BLOCKED`). A wall seen square from farther away, where the map had a
   passage, stops the move at the centre of the cell before it (`end=WALL`).
+- Another light, other walls (since 12-24; recordings and simulation, not yet
+  on the robot: `docs/faults/race-position-2026-12-23.md`, section 5). The
+  cubics are this house's: its light and its walls. Nothing subtracts the
+  ambient, so a room's light adds counts to every reading, and walls that
+  reflect more or less change it by a share. But between two walls SL + SR is
+  the same wherever the robot is, and what it lacks or has over, averaged over a
+  metre (`LIGHT_MEAN_MM`), says how much brighter or darker than at home the
+  sides read, in counts on the centre line (`steer_t.light`). `ir_mm()` takes it
+  off all four sensors before the cubic (`ir_as_home()`), so every threshold and
+  reference stays as at home. Darker can only be walls that reflect less: a share
+  of the reading, exact at any distance. Brighter may be walls or light, and one
+  number cannot tell: half of each, right on the centre line and off by at most
+  half elsewhere. Each run learns it afresh (`motion_begin_run()`), whatever it was
+  where the robot ran before: the start cell has two walls, so its first mm tell.
 - Centring (`steer_step()`, since 10-06, GitHub issue #1): the wall follower
   most micromice use, a PD on the turn rate. The heading offset added to the
   rotation reference turns at `KP` deg/s per mm off-centre plus `KD` deg per
   mm the error changes, so it keeps turning while the robot is off-centre
   and no yaw has to be learned. Both walls: their average; one: that one;
-  none: the heading is held. Between two walls SL + SR is the same wherever
-  the robot is: what it is off from the two centres, averaged over a metre
-  (`STEER_PAIR_MM`), is the pair's own error (a venue's light: nothing
-  subtracts it), and a wall alone is read with half of it taken off (since
-  12-24). Readings averaged over one sensor period
+  none: the heading is held. Readings averaged over one sensor period
   (`STEER_AVERAGE_MS` 16: they step ~2 mm every ~16 ms), the error clamped
   at `STEER_ERROR_MAX_MM` (25), no derivative across a change of walls (a
   new reference). A side whose reading goes `STEER_JUMP_MM` (8) farther
@@ -135,9 +145,10 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   `path_carry()` moves all that follows by it. A wall ahead in a curve's cell
   is seen from ~130 mm before the centre, ~40 before the curve starts, and
   `path_front()` starts the curve where that wall says, weighed against the
-  path's own place. A venue's light brings that wall nearer (no ambient
-  subtraction), so how far off the line each such curve ends corrects the
-  front pair's reference for the next (`front_long`, kept from race to race).
+  path's own place. How far off the line each such curve ends corrects the
+  front pair's reference for the next (`curve_long`), and where a turn in place
+  after a stop at a wall leaves the robot corrects the stops' (`stop_long`,
+  `FRONT_LEARN`): both kept until a reset.
   The encoders' heading drifts ~1 deg a curve against the walls:
   `steer_keep()` keeps an estimate of the offset that runs parallel to them,
   corrected by what each corridor shows and by how far off the line each

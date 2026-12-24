@@ -7,20 +7,25 @@ resolve, a few mm, is the size of the maze's and the placement's
 tolerances, so its verdict said nothing about the light. What it could
 see, a large shift, the checklist's `IR` shows too:
 
-- Start cell, facing north, placed as for a run: `IR` must read FL and FR
-  above ~220 mm (open; 222-231 / 291-307 at home), SL ~89 and SR ~76 mm.
+- After a reset (`light 0`), in the start cell facing north, placed as for a run:
+  `IR` must read FL and FR above ~220 mm (open; 222-231 / 291-307 at home), SL ~89
+  and SR ~76 mm.
 - An open right side (the robot by hand in a cell without that wall): SR
-  above 160 mm (~182 at home). Under 140 it is a phantom wall: shade the
-  maze or the lamp; the firmware has no correction.
+  above 160 mm (~182 at home). Under 140 it is a phantom wall until the robot
+  has learnt the light (below).
 - The robot held up, nothing within half a metre: `IR`'s four `raw` are the
   dark ones, 20-30 at home (20-27 the darkest of each sensor in 32 sessions).
   What is over that is the light.
 
-Since 12-24 the robot makes up for part of it as it runs, with no routine and
-nothing to press (`faults/race-position-2026-12-23.md`, section 5): between two
-walls it learns what the side pair reads off, for when there is only one, and a
-race learns from where its curves end what the front pair does. Simulated, the
-search and the races hold up to ~150 counts; not on the robot yet.
+Since 12-24 the robot makes up for it as it runs, with no routine and nothing to
+press (`faults/race-position-2026-12-23.md`, section 5): between two walls SL + SR
+is the same wherever it is, so what they read over or under home's is the light,
+or walls that reflect more or less, and it comes off the four sensors. `IR` prints
+it (`light`: the last run's, 0 after a reset). Simulated, the search and the races
+do as at home up to 200 counts of light, and on walls that reflect from a quarter
+less to 15 % more; not on the robot yet. Light that changes along the way is
+another matter: 200 counts on part of the maze, the sun through a window, still
+fail 16 % of the searches (74 % before), a lamp of 200 from one side 3 %. Shade it.
 
 The rest of this file is the proposal as it was, for whoever tries again:
 an automatic check needs something the placement does not move (the
