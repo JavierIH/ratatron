@@ -4,8 +4,8 @@ robot read in its CAL RUN races recorded without them, and at each curve what
 they would have changed is taken off what the side walls showed after it (a
 curve that starts 1 mm later ends 1 mm farther out, 1 deg of heading is
 ~2.6 mm). --light: as if a venue's light added that many counts to every IR
-reading (at home the darkest ones are 20-27, always).
-usage: ratatron rules [--light COUNTS] [CSV ...]   (default: every race in software/calib_data/)"""
+reading; --walls: as if its walls reflected that many times as much as home's.
+usage: ratatron rules [--light COUNTS] [--walls TIMES] [CSV ...]   (default: every race in software/calib_data/)"""
 import collections
 import glob
 import math
@@ -20,6 +20,7 @@ from . import analyze
 HOST = os.path.join(paths.FIRMWARE, "test", "host")
 SWITCHES = (("every rule", 1, 25, 1, 1000), ("FRONT_CURVE 0", 1, 0, 1, 1000), ("CARRY 0", 0, 25, 1, 1000),
             ("STEER_DRIFT 0", 1, 25, 0, 1000), ("LIGHT 0", 1, 25, 1, 0), ("none", 0, 0, 0, 0))
+DARK = 22           # counts every sensor reads at home with nothing in front (17-27, always)
 EXIT_MM = 147.0     # mm of lateral per radian of heading at a curve's end, as the sides read it (steer_config_t exit_lever_mm)
 
 Curve = collections.namedtuple("Curve", "race number dir later before shift kept held after at")
@@ -29,9 +30,10 @@ def build():
     subprocess.run(["make", "-s", "-C", HOST, "build/replay"], check=True)
 
 
-def convert(path, light=0):
+def convert(path, light=0, walls=1.0):
     """(header, the sensors' cubics, rows) for replay.c: the route and the curves' constants, then every ms the reference (mm,
-    deg), the encoders' mm and the four IR's counts, `light` more. None if it has no curves or was recorded with the rules on."""
+    deg), the encoders' mm and the four IR's counts, in another light or on other walls. None if it has no curves or was
+    recorded with the rules on."""
     rec = analyze.load(path)
     number = rec.number
     if rec.n < 10 or number("carry", 0.0) or number("front_curve_mm", 0.0):
@@ -57,12 +59,12 @@ def convert(path, light=0):
     header = "%s %.0f %.0f %.2f %.2f %.2f %.0f 8.0 0.6" % (route, v, chain, number("curve_angle", 90.0),
                                                           number("curve_slip", 0.0), pre_slip, v0)
     cubics = " ".join(c.strip().rstrip("fF") for s in ("fl", "fr", "sl", "sr") for c in rec.meta["ir_cal_" + s].split(","))
-    ir = [[x + light for x in rec.data["raw_" + s]] for s in ("fl", "fr", "sl", "sr")]
+    ir = [[min(x, DARK) + max(x - DARK, 0) * walls + light for x in rec.data["raw_" + s]] for s in ("fl", "fr", "sl", "sr")]
     rows, base = [], fwd[on[0]] - ref_f[on[0]]
     for i in range(on[0], end):
         for ms in range(int(rec.period)):
             f = ms / rec.period
-            rows.append("%.3f %.3f %.3f %d %d %d %d" % (
+            rows.append("%.3f %.3f %.3f %.0f %.0f %.0f %.0f" % (
                 *(s[i] + (s[i + 1] - s[i]) * f - o for s, o in ((ref_f, 0.0), (ref_r, 0.0), (fwd, base))),
                 *(s[i] for s in ir)))
     if chain and re.search("[RL]{3}", route):
@@ -98,13 +100,13 @@ def usable(c):
     return abs(c.after) < 24.9 and abs(c.held) < 6.0        # past the centring's clamp, or a robot already crooked: no
 
 
-def table(files, light=0):
-    """{switches' name: every usable curve of the races in `files` with them}, the IR `light` counts brighter. Where each
+def table(files, light=0, walls=1.0):
+    """{switches' name: every usable curve of the races in `files` with them}, in another light or on other walls. Where each
     curve ended is what the walls showed, as it was read."""
     races = {os.path.basename(f): c for f, c in ((f, convert(f)) for f in files) if c}
     seen = {c[:2]: c for c in replay(races, *SWITCHES[-1][1:]) if usable(c)}
-    if light:
-        races = {os.path.basename(f): c for f, c in ((f, convert(f, light)) for f in files) if c}
+    if light or walls != 1.0:
+        races = {os.path.basename(f): c for f, c in ((f, convert(f, light, walls)) for f in files) if c}
     return {name: [c._replace(held=seen[c[:2]].held, after=seen[c[:2]].after, at=seen[c[:2]].at)
                    for c in replay(races, *how) if c[:2] in seen] for name, *how in SWITCHES}
 
@@ -113,17 +115,22 @@ def main(argv):
     if argv and argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    light = 0
-    if len(argv) > 1 and argv[0] == "--light":
-        light, argv = int(argv[1]), argv[2:]
+    light, walls = 0, 1.0
+    while len(argv) > 1 and argv[0] in ("--light", "--walls"):
+        if argv[0] == "--light":
+            light = int(argv[1])
+        else:
+            walls = float(argv[1])
+        argv = argv[2:]
     build()
-    curves = table(argv or sorted(glob.glob(os.path.join(paths.SOFTWARE, "calib_data", "*_run.csv"))), light)
+    curves = table(argv or sorted(glob.glob(os.path.join(paths.SOFTWARE, "calib_data", "*_run.csv"))), light, walls)
     races = {c.race for c in curves["none"]}
     if not races:
         sys.exit("!! no race with curves recorded without the rules")
     days = [""] + sorted({n[:10] for n in races})
-    print("mm off the line after a curve, rms (curves over 15 mm); %d races, %d curves%s"
-          % (len(races), len(curves["none"]), ", %d counts of light added" % light if light else ""))
+    print("mm off the line after a curve, rms (curves over 15 mm); %d races, %d curves%s%s"
+          % (len(races), len(curves["none"]), ", %d counts of light added" % light if light else "",
+             ", walls that reflect %g times as much" % walls if walls != 1.0 else ""))
     print("%-16s" % "" + "".join("%18s" % (d or "all") for d in days))
     for name, value in [("as recorded", lambda c: c.after)] + [(n, left_off) for n, *_ in SWITCHES]:
         row = [[value(c) for c in curves.get(name, curves["none"]) if c.race.startswith(d)] for d in days]

@@ -75,8 +75,14 @@ class Recording:
         if not coefficients:
             return None
         a, b, c, d = (float(v.strip().rstrip("fF")) for v in coefficients.split(","))
-        x = raw - self.number("light", 0.0)     # the room's, as the robot had learnt it (TUNE LIGHT)
+        x = as_home(raw, self.number("light", 0.0))
         return min(400.0, max(0.0, ((a * x + b) * x + c) * x + d))
+
+
+def as_home(raw, light):
+    """ir_as_home() of firmware/src/infrared.h: a reading with what the robot had learnt of the light and the walls taken off."""
+    share = raw / 806.0
+    return raw - light * (share if light < 0 else 0.5 + 0.5 * share)
 
 
 def parse_tokens(text):

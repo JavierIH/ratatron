@@ -94,7 +94,7 @@ float ir_mm_of(ir_sensor_t ir, float x){
 }
 
 float ir_mm(ir_sensor_t ir){
-    return ir_mm_of(ir, (float)raw_sum(ir) * (1.0f / IR_OVERSAMPLE) - light);
+    return ir_mm_of(ir, ir_as_home((float)raw_sum(ir) * (1.0f / IR_OVERSAMPLE), light));
 }
 
 void ir_set_light(float raw){

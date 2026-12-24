@@ -95,7 +95,7 @@ typedef struct {
     float noise_mm;         // ...and shows in the lateral error along a corridor, known within this much...
     float exit_mm;          // ...and in the one each curve leaves, within this much,
     float exit_lever_mm;    // which is this many mm per radian of it
-    float light_mm;         // mm between two walls over which the light is averaged (0: none taken off)
+    float light_mm;         // mm between two walls over which the light is averaged (0: none)
     float light_per_mm;     // counts of it for each mm SL + SR reads short
 } steer_config_t;
 
@@ -116,7 +116,7 @@ typedef struct {
     float swept;            // ...the heading offset summed since then (deg mm)...
     float run, turned;      // ...mm since then and that sum, at the last error...
     float read;             // ...and how many of them read a wall
-    float light;            // counts of light on the sensors, for the caller to take off its readings; steer_reset() keeps it
+    float light;            // counts the sides read over home's, for the caller to take off (ir_set_light()); steer_reset() keeps it
     float lit;              // mm between two walls behind it, up to light_mm
     uint8_t slot;
     uint8_t wall;           // steer_wall_t in use

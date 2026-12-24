@@ -18,9 +18,9 @@ class RealRaces(unittest.TestCase):
         rules.build()
         cls.files = sorted(glob.glob(os.path.join(paths.SOFTWARE, "calib_data", "2026-*_run.csv")))
 
-    def left(self, light=0):
+    def left(self, **venue):
         """mm rms off the line after a curve: as recorded and with each set of rules."""
-        table = rules.table(self.files, light)
+        table = rules.table(self.files, **venue)
         self.assertGreaterEqual(len({c.race for c in table["none"]}), 55)
         self.assertGreater(min(map(len, table.values())), 200)
         return rules.rms([c.after for c in table["none"]]), {n: rules.rms(map(rules.left_off, c)) for n, c in table.items()}
@@ -33,12 +33,13 @@ class RealRaces(unittest.TestCase):
             self.assertGreater(off[name], off["every rule"] + 1.0, name)
         self.assertGreater(off["none"], 11.0)
 
-    def test_a_brighter_venue(self):
-        """150 counts more bring every wall nearer, SL + SR 25 mm: learnt between two walls and taken off the four sensors,
-        the rules do as much as at home."""
-        _, off = self.left(light=150)
-        self.assertLess(off["every rule"], 6.0)
-        self.assertGreater(off["LIGHT 0"], off["every rule"] + 5.0)
+    def test_another_venue(self):
+        """100 counts more bring every wall nearer, SL + SR 17 mm; walls that reflect 15 % less take them 24 mm away. Learnt
+        between two walls and taken off the four sensors, the rules do nearly as much as at home."""
+        for venue, gain in (({"light": 100}, 4.0), ({"walls": 0.85}, 6.0), ({"walls": 1.15}, 3.0)):
+            _, off = self.left(**venue)
+            self.assertLess(off["every rule"], 6.3, venue)
+            self.assertGreater(off["LIGHT 0"], off["every rule"] + gain, venue)
 
 
 if __name__ == "__main__":

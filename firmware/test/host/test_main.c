@@ -7,6 +7,7 @@
 #include "control_sim.h"
 #include "crc32.h"
 #include "flash_store.h"
+#include "infrared.h"
 #include "maze.h"
 #include "params.h"
 #include "path.h"
@@ -2032,8 +2033,15 @@ static void test_light(void){
         CHECK(s.wall == STEER_WALL_LEFT && fabsf(s.error - (learning ? 0.0f : 50.0f / LIGHT_PER_MM)) < 0.01f);
         drive_lit(&s, &k, 1000.0f + STEER_HOLD_MM, 0.0f, 50.0f, 84.0f);
         CHECK(fabsf(s.light - (learning ? 50.0f + 50.0f * 0.368f : 0.0f)) < 0.5f);
-        drive_lit(&s, &k, 5000.0f, 0.0f, -30.0f, 84.0f);
-        CHECK(s.light == 0.0f);     // there is no less light than none
+        drive_lit(&s, &k, 8000.0f, 0.0f, -30.0f, 84.0f);
+        CHECK(fabsf(s.light - (learning ? -30.0f : 0.0f)) < 0.5f);      // walls that reflect less
+    }
+    // Taken off: exactly walls that reflect less; of more light, what the centre line needs and half or more anywhere else.
+    const float less = IR_CENTRE_RAW * (1.0f - 1.0f / 0.85f);
+    for(float raw = 100.0f; raw < 2000.0f; raw += 100.0f){
+        CHECK(fabsf(ir_as_home(0.85f * raw, less) - raw) < 0.01f);
+        const float left = ir_as_home(raw + 100.0f, 100.0f) - raw;
+        CHECK(raw < IR_CENTRE_RAW - 100.0f ? left >= 0.0f && left <= 50.0f : left < 0.1f);
     }
 }
 

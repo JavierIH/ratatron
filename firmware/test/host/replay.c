@@ -5,14 +5,15 @@
 #include <string.h>
 
 #include "control.h"
+#include "infrared.h"
 #include "path.h"
 #include "robot_config.h"
 
 #define TRAIL 32
 
-// What a sensor read, counts, as distance: its cubic, `light` counts taken off (infrared.c: ir_mm()).
+// What a sensor read, counts, as distance: its cubic, the light taken off (infrared.c: ir_mm()).
 static float mm_of(const float c[4], float raw, float light){
-    const float x = raw - light;
+    const float x = ir_as_home(raw, light);
     return fminf(fmaxf(((c[0] * x + c[1]) * x + c[2]) * x + c[3], 0.0f), 300.0f);
 }
 
