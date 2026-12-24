@@ -19,9 +19,10 @@ step 2 erases it), battery charged, wheels and floor clean, layout E
 Stop at the first contact, `!!` line, `End: FAILED` or lateral over 20 mm, and
 look at the recording before going on.
 
-1. **Boot.** `STATUS`: no `!!`, stack never used over 3 KB. After the races:
-   SysTick worst under ~500 us (424-444 on 11-13, with the recorder; the rules,
-   the light and the posts add 52 on the emulated chip).
+1. **Boot.** `STATUS`: no `!!`, stack never used ~3.1 KB (3292 B on 11-17, with
+   164 B less RAM in use). After the races: ~2.5 KB (2908), and SysTick worst under
+   ~500 us (424-444 on 11-13, with the recorder; the rules, the light and the posts
+   add 52 on the emulated chip).
 2. **A search.** `ERASE`, `HOME`, `LOG 2`, `MODE 1`, `START`: `End: OK`, ~31
    actions, `late 0`, the map as drawn, cost 24. The `front aligned` lines go
    both ways (64 of 65 went backwards before). Every move's line ends with what
