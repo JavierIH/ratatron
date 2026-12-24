@@ -20,7 +20,8 @@ console can change them before START. No race changes the map or writes
 the flash.
 
 At a competition: `ERASE` (or mode 3) if the maze is new → mode 1 → race
-2.4, and the faster ones once the previous one goes well.
+2.4, and the faster ones once the previous one goes well. The search starts back
+240 s after START at the latest, so that races still fit in the 7 minutes.
 
 LEDs: the mode picked (a blink a second = alive); on the straights, 1-3 =
 centring on the left wall, 4-6 = on the right one; map saved in flash = 3

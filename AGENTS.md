@@ -46,8 +46,8 @@ unknown maze, maps it, finds the fastest route and runs it:
 1. **Search** (mode 1): explore to the goal and save the map there
    (stopped; the user's rule: a failed way back must lose nothing), keep
    exploring the cells that could still shorten the speed-run path until
-   the best path is verified, return to the start exploring on the way,
-   face north, save again if the map changed. It
+   the best path is verified (or 240 s after START), return to the start
+   exploring on the way, face north, save again if the map changed. It
    drives straight stretches without stopping, deciding each cell on the
    way with the walls it would see stopped there, and stops to turn in place
    (and at the goal and the end). No curves in the search: the user wants it

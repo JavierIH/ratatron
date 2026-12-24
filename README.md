@@ -8,8 +8,8 @@ with smooth curves. Board, body, firmware, PC tools and a simulator, all here
 
 ![The monitor: a search and a speed run](docs/img/robot_monitor.gif)
 
-- **Search** (mode 1): explores to the goal, keeps exploring only what could still shorten the fast path, returns
-  and saves the map in flash.
+- **Search** (mode 1): explores to the goal, keeps exploring only what could still shorten the fast path (up to 240 s,
+  to leave time for the races), returns and saves the map in flash.
 - **Speed run** (mode 2): the verified path in one continuous move, straights at `FAST`, curves at `CURVE`, and back.
   The planner minimises time, not cells.
 
