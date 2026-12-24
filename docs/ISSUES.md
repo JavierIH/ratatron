@@ -49,8 +49,10 @@ Without the robot:
   home. Where there are no side walls the posts passed centre the robot (12-24):
   recorded ones say it within 1-4 mm; simulated with turns that miss as the
   recorded ones, the searches that fail go from 4.2 to 0.3 %, the races that do not
-  get there and back from 2.2 to 0.45 %. Not on the robot yet. Next: the plan of `docs/testing.md`, then delete
-  what showed nothing and the knobs, and merge.
+  get there and back from 2.2 to 0.45 %. Whole competitions of 7 minutes, simulated
+  on the 526 mazes: with some race to the goal 503 to 523, the best time 6 % sooner,
+  10 % with the two speeds left to try. Not on the robot yet. Next: the plan of
+  `docs/testing.md`, then delete what showed nothing and the knobs, and merge.
 
 - Issue 22, review of 10-22 and audit of 11-11 (`docs/review.md`, last
   two sections). The audit (A1-A6, the doubtful front) is validated on

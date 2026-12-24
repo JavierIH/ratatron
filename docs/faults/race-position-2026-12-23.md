@@ -164,6 +164,21 @@ the way back, and touches:
 It is the kinder of the two: its curves turn what the encoders say (section 8), one
 like the next. The fast one scatters them, and still loses 0.45 % there and back.
 
+**A whole competition** in the fast one: 7 minutes on each of the 526 mazes, the
+search and then races 2.4, 2.5 and 2.6 while they fit, a step up after each that
+gets to the goal and one down after each that does not, 10 s to put the robot back
+by hand after a failure. The turns in place miss as the recorded ones (3.4 deg, sd):
+
+| | develop | this | `CURVE_CHAIN 480` | and `RACE_ACCEL 2500` |
+|---|---|---|---|---|
+| mazes mapped (at the first try) | 520 (496) | 524 (524) | 524 (524) | 524 (522) |
+| with some race to the goal | 503 | 523 | 523 | 522 |
+| races that get there | 77.9 % | 99.9 % | 99.8 % | 99.8 % |
+| the best time of each, against develop's | | -6.0 % | -9.8 % | -10.5 % |
+
+The three without one are made up (`torture`, `zigzag`, `wiggly1`) and do not fit in
+the 7 minutes.
+
 ## 5. In another light, on other walls
 
 The cubics of the IR are this house's: its light and its walls. Nothing
@@ -293,10 +308,21 @@ the rows of 3156 and 9468, half are seeds never used to choose anything: alone, 
 | a lamp of 200 counts to the east, races there and back | 1578 | 104 | 60 |
 | +200 counts on every other square of 8 x 8 cells, the same | 1578 | 254 | 193 |
 
-The times do not change.
+The times do not change. With all of them on, each rule off in turn (fast simulator,
+3156 races each on seeds not used before; not to the goal / not there and back):
 
-It is what the side walls do, not the correction along the track by wall ends and
-posts that the user left out (09-27). That one needs *when* a post passes, within
+| off | home | irregular robots | +100 counts | walls x0.85 | front pair 5 mm off | started 15 mm behind |
+|---|---|---|---|---|---|---|
+| none | 8 / 15 | 82 / 161 | 4 / 9 | 9 / 28 | 6 / 16 | 17 / 25 |
+| the heading's drift | 202 / 555 | 1258 / 1933 | 178 / 515 | 166 / 513 | 187 / 514 | 190 / 519 |
+| the posts | 30 / 71 | 173 / 333 | 22 / 72 | 28 / 85 | 23 / 73 | 40 / 82 |
+| the wall ahead | 20 / 35 | 110 / 229 | 16 / 29 | 16 / 31 | 20 / 35 | 22 / 37 |
+| the carry | 10 / 28 | 189 / 348 | 10 / 26 | 5 / 17 | 8 / 23 | 14 / 30 |
+| the light | 6 / 17 | 97 / 189 | 50 / 98 | 274 / 516 | 7 / 11 | 9 / 15 |
+| what the front pair reads off | 5 / 9 | 75 / 153 | 4 / 11 | 3 / 6 | 4 / 12 | 15 / 19 |
+
+The posts' rule is what the side walls do, not the correction along the track by wall
+ends and posts that the user left out (09-27). That one needs *when* a post passes, within
 a couple of ms, from a sensor that answers every 16 and 20-24 late; this one only
 *how far* it is, which the sensor holds for 10-15 mm of travel.
 
@@ -354,7 +380,9 @@ a couple of ms, from a sensor that answers every 16 and 20-24 late; this one onl
 - The posts otherwise, races that fail against section 6's rule. Irregular robots,
   of 3156: without the nose's lever 175 -> 184, nothing between one post and the
   next 180, the curves' heading learnt from them too 174. Of 4734: each weighed by
-  the distance behind it 253 -> 259, a Kalman filter of place and heading 287.
+  the distance behind it 253 -> 259, a Kalman filter of place and heading 287, the
+  first post's angle taken whole, with nothing left for the heading held (a quarter,
+  now) 276 -> 274, and 20 -> 22 at home.
   Averaging the two sides' posts, +200 counts on squares of 8 x 8 cells: 193 -> 208 of
   1578. And the stop's lateral error carried through a turn in place: searches 9
   -> 25 of 3156.
