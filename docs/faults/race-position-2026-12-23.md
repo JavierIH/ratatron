@@ -29,6 +29,11 @@ in the curve's own cell, how far along the track the robot really is.
    (sd 3.1, from -9.8 to +6.0) on the last, 4-6 curves later. The curves kept
    at most 2 deg of the centring's offset, counted from 0, so the rest, which
    was real, was thrown away at every one of them, 1.4-1.8 mm off per degree.
+   In one long move it ends the run: in the `CAL LAPS 20 480` of 11-17 that stopped
+   with `SLIPPED` after 18 curves the centring came to the first curve with 2 deg of
+   offset and to the 13th with 13, and each curve took it back to 2 in a step; past
+   15 the rotation loop reads a slip. The recording ends 3 s before the stop, but the
+   simulated robots stop the same way (section 4). It had been put down to dust.
 4. **A later start did not make up for a slip.** `CURVE_PRE_SLIP_MM` 7 made the
    fast curves start up to 7 mm later; they end that much farther outside (0.94
    mm per mm, 215 curves). It had been fitted to a staircase's last straight,
@@ -111,8 +116,12 @@ wall. Its robots are not perfect:
 | race 2.6 to the goal, `ACCEL` 2000 | 3.45 s | 3.43 s |
 | lateral after a curve, rms | 8.8 mm | 7.4 mm (2 races, `ACCEL` 2000) |
 | the same, a run-up that slips 5 deg | 16.0 mm | 17.0 mm (3 races, 3000) |
+| `CAL LAPS 20`, 80 curves in one move at 300, 400 or 480 | 19 of 60 robots end it | 3 of 4 |
+| the worst heading error of those | 3.6 to 12.6 deg | 7.7 to 14.0 deg |
+| how the others end | `SLIPPED` after 12 to 78 curves | `SLIPPED` after 18 |
 
-With the rules it says 6.2 and 6.6 mm there; the recordings, 4.2 to 6.0.
+With the rules it says 6.2 and 6.6 mm there; the recordings, 4.2 to 6.0. The laps:
+60 of 60 robots, 2.4 to 3.8 deg.
 
 **526 real mazes**, 3 robots each:
 
@@ -127,7 +136,7 @@ With the rules it says 6.2 and 6.6 mm there; the recordings, 4.2 to 6.0.
 | | this, `CURVE_CHAIN 480` | 99.7 % | 99.6 % | 4.4 mm | -6.3 % |
 
 Read the difference, not the percentage: the real robot has only run routes of 9
-cells.
+cells, and laps.
 
 **Other robots**, 107 mazes, races 2.4 and 2.6, three robots each, there and
 back:

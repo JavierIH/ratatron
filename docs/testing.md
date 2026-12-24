@@ -74,6 +74,11 @@ look at the recording before going on.
    with `POSTS` 0: it would stop 38 mm off, 10 from the posts. Then `ERASE`, `HOME`, `MODE 1`,
    `START` (goal after 11 actions, start after 19) and a race `MODE 2 5` with
    `CAL RUN`: `End: OK`, `yaw=DEG/posts` in the lines of the middle row.
+7. Only if there is time, the best proof before a large maze: layout F. From J, out
+   the walls east of (0,0), (1,0) and (1,2); in, east of (0,1), (1,1) and (2,1), north
+   of (1,0) and (1,1). The robot at the start facing north, `CAL LAPS 20 480`: 80 curves
+   in one move, under a minute. `end=IR`, `err=` under 5 deg (simulated 2.5-3.6; on
+   11-17 9.5, 14, 7.7 and a `SLIPPED`).
 
 Afterwards: commit the logs and recordings. A rule that shows nothing goes, the
 values that won go into `robot_config.h`, and so do the temporary knobs
@@ -121,8 +126,9 @@ Log `software/logs/2026-11-17_21-48-02.log`, recordings
    (300: 33874.6, 400: 34153.8, 480: 34434.6 mm). Where the wall turned
    up against the plan: 300 +4.9 mm, 400 +14.7, 480 +5.6 (all `end=IR`,
    worst heading tracking 9.5 / 14 / 7.7 deg). A first try at 480 ended
-   `SLIPPED` after 18 curves (19.9 deg, no touch); repeated, clean: a
-   one-off slip (a dusty floor), not the curve's limit. Rolling, the
+   `SLIPPED` after 18 curves (19.9 deg, no touch); repeated, clean. Not dust,
+   as first written here, but the heading the curves threw away at once, 13 deg
+   3 s before (`faults/race-position-2026-12-23.md`, section 1). Rolling, the
    encoders lose ~5 mm in 34 m; the along-track error of the races comes
    from slips. The same reading on E's races (Y against the plan): 900/400
    at `ACCEL` 3000 +23, +30, +30 (the `FRONT_LATE_MAX_MM` clamp: ~50 mm
