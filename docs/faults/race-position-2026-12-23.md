@@ -188,6 +188,9 @@ the way back, and touches:
 | 523 mazes | 10 + 4 of 1557, 21 | 0 of 1569, 0 | -1.3 / -1.9 / -2.0 % |
 | 105, wheels that slip more (`--slip 6`) | 6 + 1 of 304, 10 | 0 of 315, 0 | the same |
 
+And the whole cycle from a blank flash, each map by the robot's own search: 523 searches
+and 1569 races, none failed, no touch.
+
 It is the kinder of the two: its curves turn what the encoders say (section 8), one
 like the next. The fast one scatters them, and still loses 0.45 % there and back.
 
@@ -204,7 +207,9 @@ by hand after a failure. The turns in place miss as the recorded ones (3.4 deg, 
 | the best time of each, against develop's | | -6.0 % | -9.8 % | -10.5 % |
 
 The three without one are made up (`torture`, `zigzag`, `wiggly1`) and do not fit in
-the 7 minutes.
+the 7 minutes. With the races' new costs and the search's clock (12-24,
+`measurements.md`) the best time goes from -6.0 to -6.3 %; and drawing the robots' errors
+again, 501 mazes with some race against 523, 78.4 % of the races against 99.8 and -5.7 %.
 
 ## 5. In another light, on other walls
 
