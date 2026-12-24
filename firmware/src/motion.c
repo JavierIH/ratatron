@@ -1,5 +1,6 @@
 #include "motion.h"
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include "stm32f1xx_hal.h"
 #include "calib.h"
@@ -374,9 +375,10 @@ static move_result_t run_to_end(guard_t *g){
     return r;
 }
 
-static void print_errors(const guard_t *g){
+// The line of a move, in one message: the UART queue holds 8, and a stop sends almost as many.
+static void print_move(const char *line, const guard_t *g){
     char fe[12], re[12];
-    print(" t=%lums err=%smm/%sdeg\n", (unsigned long)(HAL_GetTick() - g->start),
+    print("%s t=%lums err=%smm/%sdeg\n", line, (unsigned long)(HAL_GetTick() - g->start),
           format_fixed2(fe, sizeof(fe), g->fwd_err_max), format_fixed2(re, sizeof(re), g->rot_err_max));
 }
 
@@ -660,12 +662,14 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
         }
         if(run.scale_min < 0.995f) print(" pace=%d%%", (int)(100.0f * run.scale_min + 0.5f));
         // By the walls (mm read), deg the robot really pointed to the right of its encoders: what the turn before missed by.
-        if(steer.read > 0.0f) print(" yaw=%s/%dmm", format_fixed2(dist, sizeof(dist), -steer_parallel(&steer)), (int)steer.read);
-        else if(steer.by_posts) print(" yaw=%s/posts", format_fixed2(dist, sizeof(dist), -steer.along));
+        char yaw[24] = "", more[64];
+        if(steer.read > 0.0f)
+            snprintf(yaw, sizeof(yaw), " yaw=%s/%dmm", format_fixed2(dist, sizeof(dist), -steer_parallel(&steer)), (int)steer.read);
+        else if(steer.by_posts) snprintf(yaw, sizeof(yaw), " yaw=%s/posts", format_fixed2(dist, sizeof(dist), -steer.along));
         // As learnt: the light, in counts, and what the front pair reads long at a stop and before a curve.
-        print(" light=%d front=%s/%smm", (int)steer.light, format_fixed(dist, sizeof(dist), stop_long, 1),
-              format_fixed(end, sizeof(end), curve_long, 1));
-        print_errors(&g);
+        snprintf(more, sizeof(more), "%s light=%d front=%s/%smm", yaw, (int)steer.light,
+                 format_fixed(dist, sizeof(dist), stop_long, 1), format_fixed(end, sizeof(end), curve_long, 1));
+        print_move(more, &g);
     }
     calib_path_end(move_result_name(result));
     if(emergency){
@@ -733,11 +737,11 @@ move_result_t motion_turn(int8_t quarter_turns){
     if(params.log_level >= 2){
         // Angle the encoders saw: exactly the target unless it failed.
         const float dl = (float)(encoder_total(ENCODER_L) - g.l0), dr = (float)(encoder_total(ENCODER_R) - g.r0);
-        char turned[12];
-        print("turn %s: %sdeg of %d end=%s TURNTICKS=%d", quarter_turns > 0 ? "right" : "left",
-              format_fixed2(turned, sizeof(turned), 0.5f * (dl - dr) / control_cfg.ticks_per_mm / control_cfg.mm_per_deg),
-              (int)deg, r == MOVE_OK ? "OK" : move_result_name(r), params.turn_ticks);
-        print_errors(&g);
+        char turned[12], line[72];
+        snprintf(line, sizeof(line), "turn %s: %sdeg of %d end=%s TURNTICKS=%d", quarter_turns > 0 ? "right" : "left",
+                 format_fixed2(turned, sizeof(turned), 0.5f * (dl - dr) / control_cfg.ticks_per_mm / control_cfg.mm_per_deg),
+                 (int)deg, r == MOVE_OK ? "OK" : move_result_name(r), params.turn_ticks);
+        print_move(line, &g);
     }
     return r;
 }
@@ -756,10 +760,10 @@ static void square_to_front(void){
     const float deg = skew / SQUARE_MM_PER_DEG;     // FL farther: yawed left, rotate right
     move_result_t r = rotate(deg, (float)params.turn_speed / SQUARE_SPEED_DIV, &g);
     if(params.log_level >= 2){
-        char a[12];
-        print("squared: skew=%dmm turn=%sdeg -> %dmm%s%s", (int)skew, format_fixed2(a, sizeof(a), deg),
-              (int)front_skew(), r == MOVE_OK ? "" : " ", r == MOVE_OK ? "" : move_result_name(r));
-        print_errors(&g);
+        char a[12], line[72];
+        snprintf(line, sizeof(line), "squared: skew=%dmm turn=%sdeg -> %dmm%s%s", (int)skew, format_fixed2(a, sizeof(a), deg),
+                 (int)front_skew(), r == MOVE_OK ? "" : " ", r == MOVE_OK ? "" : move_result_name(r));
+        print_move(line, &g);
     }
 }
 
@@ -780,10 +784,10 @@ void motion_align_front(void){
     move_result_t r = drive(error_mm, ALIGN_SPEED, &g);     // farther than expected: forward
     at_front = r == MOVE_OK;
     if(params.log_level >= 2){
-        char e[12];
-        print("front aligned: err=%smm%s%s", format_fixed2(e, sizeof(e), error_mm),
-              r == MOVE_OK ? "" : " ", r == MOVE_OK ? "" : move_result_name(r));
-        print_errors(&g);
+        char e[12], line[72];
+        snprintf(line, sizeof(line), "front aligned: err=%smm%s%s", format_fixed2(e, sizeof(e), error_mm),
+                 r == MOVE_OK ? "" : " ", r == MOVE_OK ? "" : move_result_name(r));
+        print_move(line, &g);
     }
 }
 
