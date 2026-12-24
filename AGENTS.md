@@ -413,8 +413,11 @@ search leg; the dump comes when the run ends).
   erases (compacts). Never add an erase to a run. The defences built on
   correlations before the cause was known (motors-off wait, UART-quiet
   wait, boot probe, `RESET` refusal, oscillator watch) were removed 10-06.
-- The UART TX queue drops messages when full (never blocks a control loop).
-  Bulk output while stopped uses `uart_wait_space()`.
+- The UART TX queue drops messages when full (never blocks a control loop): 8 of
+  them, 960 bytes/s, and at `LOG 2` a stop of the search nearly fills it. So one
+  `print()` per line, never a line in pieces (two more per move lost ~110 messages a
+  search, simulated with the real queue, 12-24; ratasim's never fills). Bulk output
+  while stopped uses `uart_wait_space()`.
 - Only `print()`/`uart_send()` from the main context, never from interrupts.
 - Telemetry is sent only between actions, never from a control loop. Any map
   change the per-cell `@C` lines do not cover must be followed by
