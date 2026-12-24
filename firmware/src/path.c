@@ -263,7 +263,7 @@ uint8_t path_grow(path_run_t *r){
 
 void path_shift(path_run_t *r, float mm){
     const float asked = mm;
-    mm = fmaxf(mm, fmaxf(r->s, r->last_curve_end) - r->curve_start);
+    mm = fmaxf(mm, r->s - r->curve_start);
     r->late = mm - asked;
     r->first_edge += mm;
     r->curve_start += mm;

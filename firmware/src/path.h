@@ -75,8 +75,7 @@ void path_step(path_run_t *r, profile_t *fwd, profile_t *rot, float dt);
 // A path decided on the way grows one cell (turn[cells - 1] written by the caller); 0 once arrived, moved, full or curving.
 uint8_t path_grow(path_run_t *r);
 
-// The next curve and all after it come `mm` later (sooner if < 0, never before the reference nor over the last curve:
-// what is missing is `late`).
+// The next curve and all after it come `mm` later (sooner if < 0, never before the reference: what is missing is `late`).
 void path_shift(path_run_t *r, float mm);
 // The robot enters the next curve `left` mm left of the centre line: past its 90 deg that is no longer a lateral error
 // but how far behind (a curve to the right) or ahead (left) it is, so all that follows comes that much later or sooner.
