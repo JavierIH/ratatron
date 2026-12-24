@@ -10,8 +10,9 @@ At the robot: the plan of `docs/testing.md` (one flash of `practice` from the
 branch `race-speed`, a search and 6-7 races on E). It covers what waited for a
 flash: the races' position rules (issue 25), the run-up at 2000 (11-17,
 `docs/faults/race-slip-2026-11-17.md`), the centring between chained curves
-(11-23, `docs/faults/chained-curves-2026-11-23.md`) and the front reference,
-94 to 88 (`docs/faults/front-ir-offset-2026-11-17.md`), now without a ruler.
+(11-23, `docs/faults/chained-curves-2026-11-23.md`) and the front reference
+(`docs/faults/front-ir-offset-2026-11-17.md`), 94 to 88 and learnt from there on:
+no ruler and no step of its own.
 
 Also at the robot, for the simulator (issue 24), then into ratasim's
 `ratasim/config.py`: the mass (a scale), the centre of mass along the robot (a
@@ -38,13 +39,12 @@ Without the robot:
   `docs/faults/race-position-2026-12-23.md`): on the recordings of the 57 real
   races, the lateral error after a curve goes from 11.3 to 5.4 mm rms with the
   new rules (`ratatron rules`, no simulator); simulated, races that reach the
-  goal of 526 real mazes 78 to 99 %, 1-2 % sooner (on a floor that kicks the
-  heading 2 deg every 720 mm, 51 to 97 %). A venue's light, which made every
-  curve start early, is learnt as it runs (12-24): with 150 counts more, 98 % of
-  the races to the goal and 97 % of the searches (develop: 71 and 52). Not on
-  the robot yet. Next:
-  the plan of `docs/testing.md`, then delete what showed nothing and the knobs,
-  and merge.
+  goal of 526 real mazes 78 to 99 %, 1-2 % sooner. What another venue's light or
+  walls do to the IR is learnt in each run (12-24): simulated, with up to 200
+  counts more or on walls that reflect from a quarter less to a third more, 98.6
+  to 99.4 % of the searches end well (develop 10 to 94 %), the races nearly as at
+  home. Not on the robot yet. Next: the plan of `docs/testing.md`, then delete
+  what showed nothing and the knobs, and merge.
 
 - Issue 22, review of 10-22 and audit of 11-11 (`docs/review.md`, last
   two sections). The audit (A1-A6, the doubtful front) is validated on

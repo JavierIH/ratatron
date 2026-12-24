@@ -55,10 +55,11 @@ reflashing.
 | Rule | Where | Off |
 |---|---|---|
 | The lateral error before a curve is carried past it: what follows comes that much later or sooner | `path_carry()` | `TUNE CARRY 0` |
-| The wall ahead in a curve's cell says where that curve starts (up to 25 mm from the path's place, weighed against it; what the light does to it is learnt: section 5) | `path_front()` | `TUNE FRONT_CURVE 0` |
+| The wall ahead in a curve's cell says where that curve starts (up to 25 mm from the path's place, weighed against it) | `path_front()` | `TUNE FRONT_CURVE 0` |
 | A curve goes parallel to the walls, not with the correction it had under way. That heading is learnt from curve to curve (a Kalman filter of one value: what each corridor shows, trusted by the mm of wall read, and how far off the line each curve ends) | `steer_keep()` | `TUNE STEER_DRIFT 0` |
 | It gets there at the rate the centring turns, not at once: 15 deg in one step read as `SLIPPED` | `steer_hold()` | - |
-| Between two walls, SL + SR says what the side pair reads off; a wall alone is read with half of it off (the search too: section 5) | `steer_step()` | `TUNE STEER_PAIR 0` |
+| How much brighter or darker than at home the walls read, told by SL + SR between two of them, comes off the four sensors (the search too: section 5) | `steer_step()`, `ir_as_home()` | `TUNE LIGHT 0` |
+| What the front pair still reads off, before a curve and at a stop, is learnt from where the robot ends up (section 5) | `learn_front()` | `TUNE FRONT_LEARN 0` |
 | Curves do not start later for their speed | `CURVE_PRE_SLIP_MM` 0 | `TUNE CURVE_PRE_SLIP 7` |
 
 The numbers behind their constants: `docs/measurements.md`.
@@ -73,11 +74,11 @@ curve, mm rms (curves over 15 mm):
 | | all, 215 curves | 09-26, 103 | 09-27, 73 | 11-17, 39 |
 |---|---|---|---|---|
 | as recorded | 11.3 (43) | 11.0 (20) | 11.7 (17) | 11.1 (6) |
-| every rule | 5.4 (2) | 5.5 (1) | 6.0 (1) | 4.2 (0) |
-| without the wall ahead | 8.0 (10) | 8.2 (6) | 8.7 (4) | 5.9 (0) |
-| without the carry | 8.2 (10) | 8.0 (3) | 8.1 (5) | 9.0 (2) |
-| without the heading's drift | 7.0 (6) | 6.5 (3) | 7.6 (2) | 7.0 (1) |
-| without the side pair | 5.4 (2) | 5.3 (0) | 6.1 (2) | 4.2 (0) |
+| every rule | 5.4 (2) | 5.5 (1) | 5.9 (1) | 4.2 (0) |
+| without the wall ahead | 8.0 (10) | 8.3 (6) | 8.7 (4) | 5.9 (0) |
+| without the carry | 8.2 (11) | 8.0 (4) | 8.0 (5) | 9.0 (2) |
+| without the heading's drift | 7.0 (6) | 6.6 (3) | 7.6 (2) | 7.0 (1) |
+| without the light and the walls | 5.4 (2) | 5.3 (0) | 6.1 (2) | 4.3 (0) |
 
 It is arithmetic, not a run: it takes 1 mm of start for 1 mm of lateral and 1
 deg of heading for ~2.6 mm, which is what the same recordings show, and the
@@ -114,12 +115,12 @@ With the rules it says 6.2 and 6.6 mm there; the recordings, 4.2 to 6.0.
 | Race | Firmware | reaches the goal | and back | lateral at the cell edges, rms | time, paired |
 |---|---|---|---|---|---|
 | 2.4 | develop | 80.6 % | 65.8 % | 6.6 mm | |
-| | this | 99.4 % | 99.0 % | 4.0 mm | -1.2 % |
+| | this | 99.6 % | 98.8 % | 3.9 mm | -1.2 % |
 | 2.5 | develop | 77.1 % | 62.7 % | 6.8 mm | |
-| | this | 99.2 % | 98.4 % | 4.2 mm | -1.9 % |
+| | this | 99.4 % | 98.8 % | 4.2 mm | -1.9 % |
 | 2.6 | develop | 77.5 % | 63.6 % | 6.9 mm | |
-| | this | 99.1 % | 98.4 % | 4.3 mm | -2.1 % |
-| | this, `CURVE_CHAIN 480` | 99.2 % | 98.6 % | 4.5 mm | -6.3 % |
+| | this | 99.0 % | 98.3 % | 4.3 mm | -2.0 % |
+| | this, `CURVE_CHAIN 480` | 99.3 % | 98.1 % | 4.5 mm | -6.3 % |
 
 Read the difference, not the percentage: the real robot has only run routes of 9
 cells.
@@ -130,27 +131,28 @@ back:
 | Robots | develop | this |
 |---|---|---|
 | as above | 63.1 % | 98.1 % |
-| curves turning 1 / 3 deg less than asked | 59.0 / 59.0 | 98.6 / 99.1 |
-| each curve's own angle, sd 2 deg | 28.2 | 90.2 |
-| each curve displaced 0 / 8 mm, sd | 67.6 / 44.1 | 99.1 / 91.6 |
-| curves ending 0 / 7 mm inside at 480 | 60.4 / 67.4 | 98.1 / 96.7 |
-| front pair 5 mm short / long | 63.1 / 63.1 | 98.0 / 97.7 |
-| front pair bending more / less past 150 mm | 63.1 / 63.1 | 98.3 / 97.7 |
-| heading lost in the run-up, +3 / -6 deg | 47.5 / 17.0 | 97.8 / 97.4 |
-| started 15 mm behind / ahead | 59.8 / 63.1 | 98.3 / 98.0 |
-| turns in place that miss by 1.5 deg, sd (526 mazes) | 57.8 | 98.2 |
-| battery at 85 % | 60.9 | 98.1 |
-| walls 3 mm off | 61.8 | 98.6 |
-| walls 5 / 7 mm off | 54.7 / 53.0 | 97.5 / 97.7 |
-| every random error of this list doubled at once | 16.0 | 77.4 |
-| the floor turns it at random (joints), sd 2 deg every 720 mm | 28.0 | 95.3 |
-| the same, 4 deg / 3 deg every 360 mm | 8.9 / 6.7 | 81.3 / 82.7 |
+| curves turning 1 / 3 deg less than asked | 59.0 / 59.0 | 99.1 / 98.6 |
+| each curve's own angle, sd 2 deg | 28.2 | 92.4 |
+| each curve displaced 0 / 8 mm, sd | 67.6 / 44.1 | 99.1 / 92.7 |
+| curves ending 0 / 7 mm inside at 480 | 60.4 / 67.4 | 99.1 / 97.5 |
+| front pair 5 mm short / long | 63.1 / 63.1 | 97.8 / 98.1 |
+| front pair bending more / less past 150 mm | 63.1 / 63.1 | 98.3 / 98.1 |
+| heading lost in the run-up, +3 / -6 deg | 47.5 / 17.0 | 98.3 / 97.4 |
+| started 15 mm behind / ahead | 59.8 / 63.1 | 97.8 / 99.5 |
+| turns in place that miss by 1.5 deg, sd (526 mazes) | 57.8 | 98.4 |
+| battery at 85 % | 60.9 | 97.4 |
+| walls 3 mm off | 61.8 | 98.1 |
+| walls 5 / 7 mm off | 54.7 / 53.0 | 98.3 / 97.0 |
+| every random error of this list doubled at once | 16.0 | 82.4 |
+| the floor turns it at random (joints), sd 2 deg every 720 mm | 28.0 | 93.8 |
+| the same, 4 deg / 3 deg every 360 mm | 8.9 / 6.7 | 81.2 / 80.5 |
 
-(642 races each: +-1 point is chance.) Curves twice as irregular cost it 2 to 6
-points more than the rules as first written (94.5, 93.6 and 83.5 %): the price
-of not trusting the wall ahead alone (section 5). The recordings say this robot
-is not one of them: 5.4 mm after a curve against the 4.8 of the simulated
-robots' curves alone, and 6.6, 8.4 and 9.5 of the irregular ones'.
+(642 races each: +-1 point is chance.) With curves twice as irregular it does 1
+or 2 points worse than the rules as first written (94.5, 93.6 and 83.5 %), and
+2 to 4 on the floor that turns it: the price of not trusting the wall ahead alone
+(section 5). The recordings say this robot is not one of them: 5.4 mm after a
+curve against the 4.8 of the simulated robots' curves alone, and 6.6, 8.4 and 9.5
+of the irregular ones'.
 
 **ratasim** (MuJoCo, the front pair as the robot's, races 2.4 to 2.6 one after
 the other, each maze until its first failure). Failed on the way to the goal +
@@ -161,53 +163,85 @@ on the way back:
 | 523 mazes | 10 + 4 of 1557 | 0 + 4 of 1567 | -1.7 / -2.8 / -2.9 % |
 | 105, wheels that slip more (`--slip 6`) | 6 + 1 of 304 | 2 + 1 of 313 | -1.8 / -2.8 / -3.0 % |
 
-## 5. In another light
+## 5. In another light, on other walls
 
-Nothing subtracts the ambient from the IR: a venue's light adds counts to every
-reading and every wall reads nearer, 4-5 mm per 50 counts on the centre line and
-14 at the 173-200 mm where a race reads the wall ahead of a curve. This house
-adds none (the darkest reading of each sensor, 17-27 counts in 32 sessions), so
-no recording could show what it does to the rules: as first written (12-23),
-every curve started that much early, and with 100 counts the new races failed
-more than the old ones. Since 12-24:
+The cubics of the IR are this house's: its light and its walls. Nothing
+subtracts the ambient, so a venue's light adds counts to every reading and
+every wall reads nearer, 4-5 mm per 50 counts on the centre line and 14 at the
+173-200 mm where a race reads the wall ahead of a curve. Walls that reflect 15 %
+less read 15 (SL) and 9 mm (SR) farther. No recording could show either: the
+darkest reading of each sensor was 17-27 counts in 32 sessions, all here. With
+the rules as first written (12-23) every curve started that much early, and with
+100 counts the new races failed more than the old ones. Since 12-24:
 
-- the wall ahead counts within 25 mm of the path's place (1 of 182 real ones was
-  past 20) and that place weighs as 20 of its readings (a curve has ~36);
-- how far off the line a curve it moved ends gives 15 % to the front pair's
-  reference: started early by the light, it ends inside;
-- between two walls SL + SR is the same wherever the robot is: what it is off,
-  averaged over a metre, is the side pair's error, and half of it is taken off a
-  wall read alone. The centring's, so the search has it too.
+- Between two walls SL + SR is the same wherever the robot is. What it reads
+  over or under home's, averaged over a metre, is how many counts brighter or
+  darker the sides are, and `ir_mm()` takes it off the four sensors, so the
+  thresholds, the references and the centring go on as at home, in the search
+  too. Darker can only be walls that reflect less: a share of each reading,
+  exact. Brighter is light or walls that reflect more, and one number cannot
+  tell: half of each.
+- Each run learns it afresh, from its first mm: the start cell has two side
+  walls. Carried from run to run, a race with 400 counts more than the search
+  before it ended at an open passage (6 simulated robots of 6; 0 of 12 now), and
+  an estimate 300-400 too high can put both walls out of range, with nothing left
+  to correct it.
+- The wall ahead of a curve counts within 25 mm of the path's place (1 of 182
+  real ones was past 20) and that place weighs as 20 of its readings (a curve has
+  ~36).
+- What the front pair still reads off is learnt from where it leaves the robot,
+  15 % each time: the curves it moved and the turns in place after a stop at a
+  wall, apart, kept until a reset. It replaces the front reference by hand
+  (`front-ir-offset-2026-11-17.md`).
 
-Both are kept until a reset. With `LOG 2` every move's line ends with them,
-`light=SIDES/FRONTmm`: at home about -2 to 0 and within +-6; 50 counts, about
--9 and -11.
+With `LOG 2` every move's line ends with them, `light=COUNTS front=STOP/CURVEmm`.
+On the recordings: light +5 to +14, CURVE 0 to +3.
 
-**On the recordings, counts added** (`ratatron rules --light N`), mm rms after a
-curve (over 15 mm), 11.3 (43) as recorded:
+**On the recordings**, counts added or walls changed (`ratatron rules --light N`,
+`--walls K`), mm rms after a curve (over 15 mm), 11.3 (43) as recorded:
 
-| counts | 0 | 25 | 50 | 100 |
+| | home | +50 | +100 | +200 | +300 | walls x0.7 | x0.85 | x1.15 | x1.3 |
+|---|---|---|---|---|---|---|---|---|---|
+| the rules of 12-23 | 5.6 (3) | 17.8 (112) | 24.0 (141) | | | | | | |
+| without the light (`LIGHT 0`) | 5.4 (2) | 7.1 (5) | 10.1 (23) | 12.9 (49) | 15.4 (52) | 22.0 (118) | 12.2 (54) | 9.3 (20) | 14.9 (71) |
+| this | 5.4 (2) | 5.5 (3) | 5.6 (3) | 6.3 (5) | 7.4 (10) | 5.4 (2) | 5.4 (2) | 6.0 (3) | 6.9 (6) |
+
+**Simulated**, 526 mazes: races that do not reach the goal / that do not come
+back either (4734 of each; 1578 with patches and for develop at +200), and
+searches that end well (1052 of each; 526 with patches); blank, not run:
+
+| | races, develop | this | searches, develop | this |
 |---|---|---|---|---|
-| the rules of 12-23 | 5.6 (3) | 11.1 (30) | 17.8 (112) | 24.0 (141) |
-| the wall ahead weighed and learnt | 5.4 (2) | 5.9 (3) | 7.1 (5) | 10.1 (22) |
-| and the side pair (this) | 5.4 (2) | 5.7 (2) | 6.3 (3) | 8.7 (11) |
-| without the wall ahead | 8.0 (10) | 8.0 (9) | 8.1 (9) | 8.3 (9) |
+| home | 22.1 / 42.2 % | 0.6 / 1.6 % | 98.7 % | 99.0 % |
+| +100 counts | 23.6 / 50.0 | 0.3 / 1.1 | 93.7 | 99.0 |
+| +200 | 40.4 / 76.9 | 0.7 / 1.6 | 9.6 | 98.6 |
+| +300 | | 0.8 / 2.2 | | 98.6 |
+| walls that reflect x0.75 | 50.0 / 79.3 | 0.7 / 1.7 | 12.9 | 99.4 |
+| x0.85 | 34.0 / 63.0 | 0.5 / 1.2 | 87.1 | 99.1 |
+| x1.15 | 24.6 / 50.2 | 1.1 / 2.2 | 88.2 | 99.2 |
+| x1.3 | 38.8 / 72.9 | 1.5 / 2.7 | 12.6 | 98.6 |
+| x0.85 and +100 counts | | 0.7 / 1.8 | | 99.2 |
+| a lamp of 100 to the east | 22.3 / 43.9 | 1.4 / 3.0 | 98.5 | 99.2 % |
+| of 200 | 25.3 / 48.8 | 2.9 / 5.9 | 89.8 | 97.3 |
+| +100 on every other square of 4 x 4 cells | 24.9 / 47.9 | 1.6 / 4.4 | 96.6 | 97.9 |
+| +200 on every other of 8 x 8 | 31.6 / 62.3 | 8.3 / 16.9 | 25.9 | 84.1 |
 
-**Simulated**, 526 mazes: races (4734 of each) that do not reach the goal / that
-do not come back either, and searches (1052 of each) that end well:
+**ratasim** (MuJoCo), 21 mazes, a search and races 2.4 and 2.6 in each; runs
+failed, touches:
 
-| counts | races, develop | 12-23 | this | searches, develop | this |
-|---|---|---|---|---|---|
-| 0 | 22.1 / 42.2 % | 0.5 / 1.3 | 0.8 / 1.8 | 98.7 % | 98.8 |
-| 50 | 21.2 / 43.4 | 2.4 / 5.7 | 0.6 / 1.0 | 98.3 | 98.7 |
-| 100 | 23.6 / 50.0 | 33.9 / 54.7 | 1.4 / 2.6 | 93.7 | 98.5 |
-| 150 | 28.7 / 60.0 | 59.1 / 92.1 | 2.3 / 4.9 | 51.8 | 97.2 |
-| 100, a lamp to the east | 22.3 / 43.9 | 9.1 / 14.7 | 1.0 / 2.5 | 98.5 | 98.8 |
-| 200, a lamp to the east | 25.3 / 48.8 | 31.3 / 51.6 | 1.8 / 4.9 | 89.8 | 96.9 |
+| | develop | 12-23 | this |
+|---|---|---|---|
+| +100 counts | 1, 3 | 11, 31 | 0, 1 |
+| +200 counts | | | 0, 0 |
+| walls x0.85 | 4, 13 | | 0, 0 |
+| walls x1.15 | 2, 3 | | 0, 1 |
 
-At 150, 30-40 of the 1052 searches of develop also mapped walls that were not
-there; none of these. How many counts a venue adds has never been measured: the
-checklist of `docs/testing.md` reads it (`IR`, nothing in front).
+What is left is light that changes along the way: a lamp from one side, or the sun
+on part of the maze. Past its edge at 200 counts a wall read alone is 18 mm off
+until the robot drives between two: of 45 failed searches traced, 34 crash inside
+the light, 1 m past its edge (median; quartiles 0.5 and 1.5), and 23 of the 45
+without a millimetre between two walls since. Shade is the defence. How many counts
+a venue adds has never been measured: the checklist of `docs/testing.md` reads it.
 
 ## 6. Tried and dropped
 
@@ -239,6 +273,19 @@ checklist of `docs/testing.md` reads it (`IR`, nothing in front).
   above, 85 % to the goal against 97 with a lamp of 200. A fixed weight of 0.7 or
   0.8: the same as the 20 readings. A Kalman filter for the front pair, or 25 %
   and more of each curve: no better.
+- The light's average over 100, 250 or 500 mm instead of 1000: the same at home and
+  in an even light; with the sun on part of the maze, the searches that end well
+  go from 84 % to 79, 80 and 83, the races the same.
+- Three ways for a wrong estimate of the light to recover within a run: fading
+  while there are not two walls (10 points fewer searches with the sun on part of
+  the maze), or telling two walls by the mean of their errors, whatever their sum
+  (the same).
+- All of what is over home's taken as light, or all as walls that reflect more:
+  each is better in its own case and worse in the other (table in
+  `docs/measurements.md`).
+- A side wall counted up to 145-155 mm instead of 130: simulated searches 98.9 to
+  99.5 % (2104), but in the recordings SR reads 130-145, steady, with no wall
+  there: 13 stretches in 166 m.
 - Routes chosen by the time they take with the acceleration in it, not by cells
   and turns (523 real mazes): 0.1 to 0.6 % sooner. Or that prefer cells with a
   side wall: 18 of the 523 have 5 or more bare cells in a row, 12 with half a
@@ -269,23 +316,24 @@ races instead of 9.
 The plan is in `docs/testing.md`. One start displaced on purpose tells the
 rules apart in three races, better than many normal ones: layout E, race 2.4
 with `CAL RUN`, the robot placed 15 mm behind the start cell's centre. Expected
-(mean of 30 simulated robots, 3-12 mm sd between them):
+(mean of 30 simulated robots, 2-6 mm sd between them):
 
 | | first curve late by the wall ahead | lateral after curves 1-6, mm |
 |---|---|---|
-| all on | -3 mm | -4, +3, +2, +1, +1, -3 |
-| `FRONT_CURVE 0` | -15 mm | -15, +1, -2, 0, +2, +1 |
-| all off | -16 mm | -14, +7, -12, +10, -9, -3 |
+| all on | -3 mm | -3, +1, 0, +1, +1, +1 |
+| `FRONT_CURVE 0` | -16 mm | -13, +4, 0, +2, +2, +1 |
+| all off | -15 mm | -14, +5, -11, +8, -7, -1 |
 
 The times to expect on E are in the plan too: there the simulator gives the old
 firmware the real ones (race 2.4 4.16 s, the robot 4.16; 2.6 3.45 s, 3.43).
 
 ## 9. Reproduce
 
-- Recordings: `ratatron rules` (section 3), with `--light N` (5); one race, `ratatron calib
-  software/calib_data/2026-11-17_22-02*_run.csv`, the `curve` lines.
+- Recordings: `ratatron rules` (section 3), with `--light N` or `--walls K` (5); one
+  race, `ratatron calib software/calib_data/2026-11-17_22-02*_run.csv`, the `curve`
+  lines.
 - Host tests: `test_path_carry`, `test_path_front`, `test_steer_drift`,
-  `test_along_track`, `test_chain_centring`; the light, `test_front_learns`,
-  `test_side_pair`.
+  `test_along_track`, `test_chain_centring`; another venue, `test_light`,
+  `test_front_learns` and, on the recordings, `test_another_venue`.
 - The fast simulator and its scripts are local (`temp/fastsim/`, README there;
   not in git): it builds on ratasim's chip sources, so its place is ratasim.
