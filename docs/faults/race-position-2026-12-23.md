@@ -387,6 +387,12 @@ a couple of ms, from a sensor that answers every 16 and 20-24 late; this one onl
   while there are not two walls (10 points fewer searches with the sun on part of
   the maze), or telling two walls by the mean of their errors, whatever their sum
   (the same).
+- A side wall that jumps 8 to 40 mm and goes on being read, taken for the light's
+  edge and not for the robot, which cannot move that fast. It sees the edge 5 mm
+  past it (25 on the way out), but one crossed with no wall in use leaves the
+  estimate wrong, and each later jump adds to it: with +200 counts on every other
+  square of 8 x 8 cells 66 to 86 % of 526 searches end well, five ways of writing
+  it, against 85.
 - All of what is over home's taken as light, or all as walls that reflect more:
   each is better in its own case and worse in the other (table in
   `docs/measurements.md`).
