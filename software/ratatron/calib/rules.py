@@ -18,8 +18,8 @@ from .. import paths
 from . import analyze
 
 HOST = os.path.join(paths.FIRMWARE, "test", "host")
-SWITCHES = (("every rule", 1, 25, 1), ("FRONT_CURVE 0", 1, 0, 1), ("CARRY 0", 0, 25, 1), ("STEER_DRIFT 0", 1, 25, 0),
-            ("none", 0, 0, 0))
+SWITCHES = (("every rule", 1, 25, 1, 1000), ("FRONT_CURVE 0", 1, 0, 1, 1000), ("CARRY 0", 0, 25, 1, 1000),
+            ("STEER_DRIFT 0", 1, 25, 0, 1000), ("STEER_PAIR 0", 1, 25, 1, 0), ("none", 0, 0, 0, 0))
 EXIT_MM = 147.0     # mm of lateral per radian of heading at a curve's end, as the sides read it (steer_config_t exit_lever_mm)
 
 Curve = collections.namedtuple("Curve", "race number dir later before shift kept held after at")
@@ -71,15 +71,16 @@ def convert(path, light=0):
     return header, "\n".join(rows), later
 
 
-def replay(races, carry, front, drift):
-    """Every curve of `races` ({name: convert()}) with these switches; what the front pair reads off, learnt over each day."""
-    out, day, learnt = [], "", "0"
+def replay(races, carry, front, drift, pair):
+    """Every curve of `races` ({name: convert()}) with these switches; what the IR pairs read off, learnt over each day."""
+    out, day, learnt = [], "", "0 0"
     for name, (header, rows, later) in races.items():
-        day, learnt = name[:10], learnt if name[:10] == day else "0"
-        text = "%s %g %g %g %s\n%s\n" % (header, carry, front, drift, learnt, rows)
+        day, learnt = name[:10], learnt if name[:10] == day else "0 0"
+        text = "%s %g %g %g %g %s\n%s\n" % (header, carry, front, drift, pair, learnt, rows)
         run = subprocess.run([os.path.join(HOST, "build", "replay")], input=text, capture_output=True, text=True, check=True)
-        *curves, (_, learnt) = (line.split() for line in run.stdout.splitlines())
-        out += [Curve(name, int(n), int(d), later, *map(float, rest)) for n, d, *rest in curves]
+        *curves, last = run.stdout.splitlines()
+        learnt = last.replace("light ", "")
+        out += [Curve(name, int(n), int(d), later, *map(float, rest)) for n, d, *rest in map(str.split, curves)]
     return out
 
 
@@ -101,7 +102,7 @@ def table(files, light=0):
     """{switches' name: every usable curve of the races in `files` with them}, the IR `light` counts brighter. Where each
     curve ended is what the walls showed, as it was read."""
     races = {os.path.basename(f): c for f, c in ((f, convert(f)) for f in files) if c}
-    seen = {c[:2]: c for c in replay(races, 0, 0, 0) if usable(c)}
+    seen = {c[:2]: c for c in replay(races, *SWITCHES[-1][1:]) if usable(c)}
     if light:
         races = {os.path.basename(f): c for f, c in ((f, convert(f, light)) for f in files) if c}
     return {name: [c._replace(held=seen[c[:2]].held, after=seen[c[:2]].after, at=seen[c[:2]].at)

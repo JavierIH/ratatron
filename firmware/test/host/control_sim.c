@@ -156,10 +156,11 @@ static sim_result_t run(const plant_t *p, float mm, float speed, float accel, fl
         .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM,
         .average_steps = STEER_AVERAGE_MS, .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG,
         .noise_mm = STEER_NOISE_MM, .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
+        .pair_mm = STEER_PAIR_MM,
     };
     profile_t fwd, rot;
     control_t c;
-    steer_t s;
+    steer_t s = {0};
     motor_t ml, mr;
     profile_reset(&fwd);
     profile_reset(&rot);
@@ -337,7 +338,7 @@ static path_result_t path_run(const plant_t *p, const run_path_t *path, const cu
     enum { HIST = 64 };
     static float lat_hist[HIST], yaw_hist[HIST], along_hist[HIST], trail[HIST];
     static int16_t cell_hist[HIST];                 // cell * 2 + 1 past the half of its curve, -1 off the path
-    steer_t st;
+    steer_t st = {0};
     steer_reset(&st);
     uint8_t blind = 0;
     float held_l = FAR_MM, held_r = FAR_MM, held_front = FAR_MM, front_long = 0.0f;
@@ -499,6 +500,7 @@ path_result_t sim_path_walls(const plant_t *p, const run_path_t *path, const cur
         .hold_mm = STEER_HOLD_MM, .average_steps = STEER_AVERAGE_MS,
         .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = STEER_DRIFT_DEG, .noise_mm = STEER_NOISE_MM,
         .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
+        .pair_mm = STEER_PAIR_MM,
     };
     return path_run(p, path, curve, v_straight, v_curve, fminf(accel, RACE_ACCEL_MM_S2), accel, &sk);
 }

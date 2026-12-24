@@ -252,7 +252,10 @@ float steer_step(steer_t *s, const steer_config_t *k, float sl_mm, float sr_mm, 
     s->gone += ds;
     if(s->seen) s->swept += s->heading * ds;
     if(walls == STEER_WALL_NONE) return s->heading;
-    const float error_r = sr_mm - k->center_r_mm, error_l = k->center_l_mm - sl_mm;
+    // Between two walls SL + SR is the same wherever the robot is: what it is off is the pair's error, for when there is one.
+    if(walls == STEER_WALL_BOTH && k->pair_mm > 0.0f)
+        s->pair += (sl_mm - k->center_l_mm + sr_mm - k->center_r_mm - s->pair) * ds / k->pair_mm;
+    const float error_r = sr_mm - k->center_r_mm - 0.5f * s->pair, error_l = k->center_l_mm + 0.5f * s->pair - sl_mm;
     const float raw = clampf(walls == STEER_WALL_BOTH ? 0.5f * (error_r + error_l) : right ? error_r : error_l,
                              -k->error_max_mm, k->error_max_mm);
     // Averaged over the sensors' period (they step ~2 mm every ~16 ms).

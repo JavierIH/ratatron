@@ -119,6 +119,7 @@ static steer_config_t steer_cfg = {
     .noise_mm = STEER_NOISE_MM,
     .exit_mm = STEER_EXIT_MM,
     .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
+    .pair_mm = STEER_PAIR_MM,
     // kp, kd: the parameters, set per move
 };
 
@@ -640,9 +641,10 @@ static move_result_t run_path(const run_path_t *path, int16_t cruise_speed, int1
                   (int)ir_mm(IR_SR), sides);
         }
         if(run.scale_min < 0.995f) print(" pace=%d%%", (int)(100.0f * run.scale_min + 0.5f));
-        if(run.curves) print(" front=%smm", format_fixed2(dist, sizeof(dist), front_long));
         // By the walls (mm read), deg the robot really pointed to the right of its encoders: what the turn before missed by.
         if(steer.read > 0.0f) print(" yaw=%s/%dmm", format_fixed2(dist, sizeof(dist), -steer_parallel(&steer)), (int)steer.read);
+        // What this light makes the side pair and the front one read off, as learnt.
+        print(" light=%s/%smm", format_fixed(dist, sizeof(dist), steer.pair, 1), format_fixed(end, sizeof(end), front_long, 1));
         print_errors(&g);
     }
     calib_path_end(move_result_name(result));
@@ -847,6 +849,7 @@ static const tunable_t TUNABLES[] = {
     {"STEER_JUMP", &steer_cfg.jump_mm, 2.0f, 100.0f, 0},
     {"STEER_HOLD", &steer_cfg.hold_mm, 0.0f, 60.0f, 0},     // 0: no hold, the centring before 10-22
     {"STEER_DRIFT", &steer_cfg.drift_deg, 0.0f, 5.0f, 1},   // 0: a curve keeps the offset about 0, as before 12-23
+    {"STEER_PAIR", &steer_cfg.pair_mm, 0.0f, 10000.0f, 0},  // 0: a wall alone is read as it comes, as before 12-24
     {"IR_DELAY", &ir_delay, 0.0f, IR_DELAY_MAX, 0},
     {"FRONT_TRACK", &front_track, 100.0f, 250.0f, 0},
     {"FRONT_REF", &front_ref, 60.0f, 130.0f, 1},
@@ -888,9 +891,10 @@ void motion_curve_info(uint8_t line){
     else{
         // WHEEL_DIFF in millionths: format_fixed() stops at 3 decimals.
         const float ppm = control_cfg.wheel_diff * 1e6f;
-        print("@D INFO curve_pre=%s curve_post=%s wheel_diff_ppm=%d front_long=%s\n",
+        print("@D INFO curve_pre=%s curve_post=%s wheel_diff_ppm=%d side_pair=%s front_long=%s\n",
               format_fixed(a, sizeof(a), c.pre, 1), format_fixed(b, sizeof(b), c.post, 1),
-              (int)(ppm + (ppm < 0.0f ? -0.5f : 0.5f)), format_fixed(d, sizeof(d), front_long, 1));
+              (int)(ppm + (ppm < 0.0f ? -0.5f : 0.5f)), format_fixed(d, sizeof(d), steer.pair, 1),
+              format_fixed(e, sizeof(e), front_long, 1));
     }
 }
 

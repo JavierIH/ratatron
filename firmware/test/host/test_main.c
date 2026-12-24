@@ -1434,7 +1434,7 @@ static void test_steering_pd(void){
     };
     const float dt = 0.001f, ds = 0.5f;     // 500 mm/s
     const int hold_steps = (int)(STEER_HOLD_MM / ds);
-    steer_t s;
+    steer_t s = {0};
     steer_reset(&s);
     // Centred between both walls: no turn.
     for(int i = 0; i < 100; i++) steer_step(&s, &k, 84.0f, 84.0f, dt, ds, 1.0f);
@@ -2002,6 +2002,29 @@ static void test_path_steer(void){
     CHECK(path_steer(&r, r.stop_at, r.s).gain == 0.0f);
 }
 
+// Light makes both sides read every wall 8 mm nearer: between two walls the pair shows it, wherever the robot is, and a wall
+// alone then keeps the robot at the centre instead of 8 mm away from it.
+static void test_side_pair(void){
+    steer_config_t k = {
+        .kp = PARAM_KP, .kd = PARAM_KD, .track_mm = SIDE_WALL_TRACK_MM, .center_l_mm = 84.0f, .center_r_mm = 84.0f,
+        .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM, .average_steps = 1,
+        .pair_mm = STEER_PAIR_MM,
+    };
+    const float dt = 0.001f, ds = 0.5f;
+    for(int learning = 0; learning < 2; learning++){
+        k.pair_mm = learning ? STEER_PAIR_MM : 0.0f;
+        steer_t s = {0};
+        steer_reset(&s);
+        const int steps = (int)(2.0f * STEER_PAIR_MM / ds);
+        for(int i = 0; i < steps; i++) steer_step(&s, &k, 84.0f - 8.0f - 5.0f, 84.0f - 8.0f + 5.0f, dt, ds, 0.0f);
+        CHECK(fabsf(s.error - 5.0f) < 0.01f);
+        CHECK(fabsf(s.pair - (learning ? -16.0f * (1.0f - 0.135f) : 0.0f)) < 0.1f);
+        steer_reset(&s);        // the next move
+        for(int i = 0; i < 100; i++) steer_step(&s, &k, 84.0f - 8.0f, 250.0f, dt, ds, 0.0f);
+        CHECK(s.wall == STEER_WALL_LEFT && fabsf(s.error - (learning ? 1.1f : 8.0f)) < 0.1f);
+    }
+}
+
 // The heading offset that runs parallel to the walls (the encoders' heading drifts from curve to curve): learned on a
 // straight, kept by the curves; the correction under way is dropped into the curve, at the centring's own pace.
 static void test_steer_drift(void){
@@ -2012,7 +2035,7 @@ static void test_steer_drift(void){
         .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
     };
     const float dt = 0.001f, ds = 0.5f, per_deg = 3.14159265f / 180.0f;
-    steer_t s;
+    steer_t s = {0};
     for(int learning = 0; learning < 2; learning++){
         k.drift_deg = learning ? STEER_DRIFT_DEG : 0.0f;
         steer_reset(&s);
@@ -2614,6 +2637,7 @@ int main(int argc, char **argv){
     test_curve_chain();
     test_path_brake();
     test_path_steer();
+    test_side_pair();
     test_steer_drift();
     test_path_carry();
     test_path_front();

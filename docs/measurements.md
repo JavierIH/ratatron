@@ -117,17 +117,52 @@ The numbers behind the constants that docs/design.md does not already give
   11-17) the lateral the side walls gave before a curve against the
   along-track error the front wall gave after it: slope 1.15, r 0.91 (181
   curves); taking it off leaves 6.5 mm rms of 15.7 (11-17 alone: 6.5 of 17.8).
-- The wall ahead of a curve says where it starts (`CURVE_FRONT_MAX_MM` 40,
-  `TUNE FRONT_CURVE`, 0 = as before 12-23; from recordings, still to
-  validate on the robot). The front pair far away reads short, alike in the
-  131 recordings that approach a wall (reading less real, mm): -0.3 at
-  140-150, -3.6 at 160-170, -6.1 at 170-180 (sd 2.3), -9.1 at 180-190, -11.7
-  at 190-200, -17.5 at 210-220, then it saturates: `FRONT_FAR_*` undo that up
-  to a reading of 200 (217 real). With it, the along-track error the wall
-  gives before a curve is the lateral after it: slope 0.98, r 0.75 (178
-  curves), 9.7 mm rms left of 14.6 (11-17: 8.5 of 12.8). `CURVE_FRONT_EDGE_MM`
-  15: in a chain the wall is only within reach from the end of the curve
-  before; read from 15 mm before it (3 deg off the axis) 9.0 are left of 13.0.
+- The wall ahead of a curve says where it starts (`TUNE FRONT_CURVE`, 0 = as
+  before 12-23; from recordings, still to validate on the robot). The front
+  pair far away reads short, alike in the 131 recordings that approach a wall
+  (reading less real, mm): -0.3 at 140-150, -3.6 at 160-170, -6.1 at 170-180
+  (sd 2.3), -9.1 at 180-190, -11.7 at 190-200, -17.5 at 210-220, then it
+  saturates: `FRONT_FAR_*` undo that up to a reading of 200 (217 real). With
+  it, the along-track error the wall gives before a curve is the lateral after
+  it: slope 0.98, r 0.75 (178 curves), 9.7 mm rms left of 14.6 (11-17: 8.5 of
+  12.8). `CURVE_FRONT_EDGE_MM` 15: in a chain the wall is only within reach from
+  the end of the curve before; read from 15 mm before it (3 deg off the axis)
+  9.0 are left of 13.0.
+- How much that wall is worth (12-24): 182 of the 215 recorded curves had one,
+  -1.2 mm (sd 7.8) off the path's place, 15 of them past 15 mm, 1 past 20, none
+  past 25: `CURVE_FRONT_MAX_MM` 25. By the lateral after the curve, the path's
+  place misses by 7 mm (sd), the front pair by 3.5 and the curve itself by 4.35:
+  hence `CURVE_FRONT_PRIOR` 20 readings, the path's own weight (0 to 40 tried:
+  the same at home, better in the light).
+- The light moves that wall. Nothing subtracts the ambient from the IR: counts
+  added to every reading bring a wall 4-5 mm nearer per 50 on the centre line
+  and 14 at the 173-200 mm where a race reads the wall ahead, and each curve
+  starts that much early. No recording could show it: the darkest reading of
+  every sensor was 20-27 counts in the 32 sessions of 09-23 to 11-17, so this
+  house adds none. `CURVE_FRONT_LEARN` 0.15 a curve takes the pair's error in
+  this light from where the curves it moved end (0.1-0.4 tried; 0.25 and up
+  chase each curve's own scatter). The numbers with counts added to the
+  recordings (`ratatron rules --light 50`) and simulated:
+  `docs/faults/race-position-2026-12-23.md`, section 5.
+- What the side pair reads off (`STEER_PAIR_MM` 1000; `TUNE STEER_PAIR`, 0 =
+  as before 12-24; from recordings and simulation, still to validate on the
+  robot). Between two walls and near the centre SL + SR - 165 was -0.9 to -2.0
+  mm (sd 2-3) in the recordings of 09-24 to 11-17: averaged over a metre it
+  would have stayed between -0.8 and +0.1, so at home it does nothing (5.4 mm
+  rms after a curve with and without it, `ratatron rules`); the quarter turns of
+  09-27 had said the same (centres at 88.1 and 75.3: -1.6). With 50 and 100
+  counts of light on those recordings, 7.1 and 10.1 mm become 6.3 and 8.7.
+  Simulated searches that end well (1052 each): at home 98.9 -> 99.1 %, +100
+  counts 93.2 -> 99.1, +150 57.5 -> 97.0, a lamp of 200 to the east 89.8 ->
+  97.6; averaged over 300 mm 99.4, 98.5, 97.7, 96.3; over 3000 99.1, 98.8,
+  94.7, 98.0.
+- Taking the darkest reading so far off all four sensors, the light itself, was
+  left out: the front pair only reads dark (27-33 counts) with over 450 mm free
+  ahead. Real raw FL / FR by the mm a perfect pair would read (208 moves that
+  end at a wall): 90 964/968, 150 431/512, 190 286/386, 250 140/221, 270
+  115/172, 310 73/102, 350 56/56, 410 37/46. With one free cell before a wall
+  (268) it would take ~90 counts of that wall for light. And a lamp from one
+  side does not light the four alike.
 - Heading drift (`STEER_DRIFT_DEG` 1.0 a curve, `STEER_NOISE_MM` 2.0;
   `TUNE STEER_DRIFT` 0 = as before 12-23; from recordings, still to validate
   on the robot): the encoder heading that runs parallel to the walls was
@@ -154,7 +189,8 @@ The numbers behind the constants that docs/design.md does not already give
   constants, each at or beside its best: `STEER_DRIFT_DEG` 0.5 6.3, 1 5.6, 1.5
   5.6, 2 5.7; `STEER_NOISE_MM` 1 5.6, 2 5.6, 3 5.8; `STEER_EXIT_MM` 3.5 5.7, 5
   5.6, 7 5.7, 10 5.8; `CARRY` 0.6 6.1, 0.8 5.8, 1 5.6, 1.2 5.7;
-  `CURVE_FRONT_MAX_MM` 15 5.5, 40 5.6, 60 5.7. And it changed two things:
+  `CURVE_FRONT_MAX_MM` 15 5.5, 40 5.6, 60 5.7. (12-24: 5.4 with the wall ahead
+  weighed and learnt, above.) And it changed two things:
   - A curve goes parallel to the walls and drops the correction under way: it
     kept up to 2 deg of it, which were for the corridor left behind and put the
     robot off in the next one (0 5.6 mm, 0.5 5.9, 1 6.2, 2 6.7).

@@ -48,7 +48,11 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   rotation reference turns at `KP` deg/s per mm off-centre plus `KD` deg per
   mm the error changes, so it keeps turning while the robot is off-centre
   and no yaw has to be learned. Both walls: their average; one: that one;
-  none: the heading is held. Readings averaged over one sensor period
+  none: the heading is held. Between two walls SL + SR is the same wherever
+  the robot is: what it is off from the two centres, averaged over a metre
+  (`STEER_PAIR_MM`), is the pair's own error (a venue's light: nothing
+  subtracts it), and a wall alone is read with half of it taken off (since
+  12-24). Readings averaged over one sensor period
   (`STEER_AVERAGE_MS` 16: they step ~2 mm every ~16 ms), the error clamped
   at `STEER_ERROR_MAX_MM` (25), no derivative across a change of walls (a
   new reference). A side whose reading goes `STEER_JUMP_MM` (8) farther
@@ -130,16 +134,19 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   A lateral error before a curve is an along-track one after its 90 deg, so
   `path_carry()` moves all that follows by it. A wall ahead in a curve's cell
   is seen from ~130 mm before the centre, ~40 before the curve starts, and
-  `path_front()` starts the curve where that wall says. The encoders' heading
-  drifts ~1 deg a curve against the walls: `steer_keep()` keeps an estimate of
-  the offset that runs parallel to them, corrected by what each corridor
-  shows and by how far off the line each curve ends, each trusted by its
-  noise (a Kalman filter of one value), and `steer_hold()` goes back to it no
-  faster than the centring turns (in one step, 15 deg read as `SLIPPED`).
-  Only curves use it: on a straight the wall follower needs no yaw. The
-  races before were `TUNE CARRY 0`, `FRONT_CURVE 0`, `STEER_DRIFT 0`,
-  `CURVE_PRE_SLIP 7`. `ratatron rules` checks them on the recordings of real
-  races, without a simulator.
+  `path_front()` starts the curve where that wall says, weighed against the
+  path's own place. A venue's light brings that wall nearer (no ambient
+  subtraction), so how far off the line each such curve ends corrects the
+  front pair's reference for the next (`front_long`, kept from race to race).
+  The encoders' heading drifts ~1 deg a curve against the walls:
+  `steer_keep()` keeps an estimate of the offset that runs parallel to them,
+  corrected by what each corridor shows and by how far off the line each
+  curve ends, each trusted by its noise (a Kalman filter of one value), and
+  `steer_hold()` goes back to it no faster than the centring turns (in one
+  step, 15 deg read as `SLIPPED`). Only curves use it: on a straight the wall
+  follower needs no yaw. The races before were `TUNE CARRY 0`, `FRONT_CURVE
+  0`, `STEER_DRIFT 0`, `CURVE_PRE_SLIP 7`. `ratatron rules` checks them on
+  the recordings of real races, without a simulator.
 - Tuning the curves: `CAL CURVE [+-1] [mm/s]` from a cell centre (one cell, a
   curve, one cell; best with side walls and a front wall in the last cell; with
   `TUNE FRONT_CURVE 0`, or a wall ahead of the curve moves its start),

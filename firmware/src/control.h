@@ -95,6 +95,7 @@ typedef struct {
     float noise_mm;         // ...and shows in the lateral error along a corridor, known within this much...
     float exit_mm;          // ...and in the one each curve leaves, within this much,
     float exit_lever_mm;    // which is this many mm per radian of it
+    float pair_mm;          // mm between two walls over which what the side pair reads off is averaged (0: none)
 } steer_config_t;
 
 #define STEER_AVERAGE_MAX 16    // STEER_AVERAGE_MS; more is never asked
@@ -114,6 +115,7 @@ typedef struct {
     float swept;            // ...the heading offset summed since then (deg mm)...
     float run, turned;      // ...mm since then and that sum, at the last error...
     float read;             // ...and how many of them read a wall
+    float pair;             // mm the side pair reads long between two walls (the light): each side's, half; steer_reset() keeps it
     uint8_t slot;
     uint8_t wall;           // steer_wall_t in use
     uint8_t valid;          // error holds a reading

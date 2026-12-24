@@ -12,9 +12,9 @@
 
 int main(void){
     char route[PATH_MAX_CELLS + 1];
-    float v_curve, chain, angle, slip, pre_slip, pre_v0, kp, kd, carry, front, drift, front_long, ref, deg, at, fl, fr, sl, sr;
-    if(scanf("%64s %f %f %f %f %f %f %f %f %f %f %f %f", route, &v_curve, &chain, &angle, &slip, &pre_slip, &pre_v0, &kp, &kd,
-             &carry, &front, &drift, &front_long) != 13) return 1;
+    float v_curve, chain, angle, slip, pre_slip, pre_v0, kp, kd, carry, front, drift, pair_mm, front_long, pair, ref, deg, at, fl, fr, sl, sr;
+    if(scanf("%64s %f %f %f %f %f %f %f %f %f %f %f %f %f %f", route, &v_curve, &chain, &angle, &slip, &pre_slip, &pre_v0, &kp, &kd,
+             &carry, &front, &drift, &pair_mm, &front_long, &pair) != 15) return 1;
     int8_t turn[PATH_MAX_CELLS];
     const run_path_t path = {turn, (uint8_t)strlen(route)};
     for(uint8_t i = 0; i < path.cells; i++) turn[i] = route[i] == 'R' ? 1 : route[i] == 'L' ? -1 : 0;
@@ -33,8 +33,9 @@ int main(void){
         .error_max_mm = STEER_ERROR_MAX_MM, .jump_mm = STEER_JUMP_MM, .hold_mm = STEER_HOLD_MM,
         .average_steps = STEER_AVERAGE_MS, .keep_deg = STEER_CURVE_KEEP_DEG, .drift_deg = drift,
         .noise_mm = STEER_NOISE_MM, .exit_mm = STEER_EXIT_MM, .exit_lever_mm = 0.5f * CELL_MM + SIDE_LEVER_MM,
+        .pair_mm = pair_mm,
     };
-    steer_t s;
+    steer_t s = {.pair = pair};
     steer_reset(&s);
     profile_t fwd, rot;
     float trail[TRAIL] = {0}, s0 = 0.0f, started = r.curve_start;     // where the recorded race started the next curve
@@ -107,6 +108,6 @@ int main(void){
         trail[t % TRAIL] = at;
         s0 = ref;
     }
-    printf("front %.2f\n", (double)front_long);     // for the next race: the robot keeps it until a reset
+    printf("light %.2f %.2f\n", (double)front_long, (double)s.pair);       // for the next race: the robot keeps them until a reset
     return 0;
 }
