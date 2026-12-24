@@ -267,6 +267,13 @@ The numbers behind the constants that docs/design.md does not already give
   141 and 144 of 3156.
 - The centring turns the robot at 400 deg/s at most: on the recordings, what it
   follows (`docs/faults/centring.md`, section 13).
+- The sides at rest after a turn in place are the wall that was in front and the one
+  behind, both seen before from a better place: not recorded since 12-24. Their "no
+  wall" was, and a robot turned too far missed so the wall in front and turned back
+  to it: 12 times in a row in a simulated search (`japan2005f`), its heading 40 deg
+  off by then. No search of the real logs turned in place more than twice in a row.
+  Simulated searches that fail, on unused seeds: 3 -> 1 of 4208, 80 -> 79 and 4 -> 2
+  of 1052 with those counts and that lamp; the same time.
 - `CURVE_CHAIN_SPEED` 400 is from before the carry and the drift: with them,
   chains at 480 (`TUNE CURVE_CHAIN 480`, to try on the robot) finish as often
   in simulation (526 real mazes, 3 robots each: 98.5 % there and back, 98.8 %
@@ -291,8 +298,9 @@ The numbers behind the constants that docs/design.md does not already give
   right ones, 4.6 against 2.9 (17 and 15). Without the posts (above) it is what
   most limits a large maze: simulated searches fail 0.8 % at 1.5 deg a turn, 2.4 at
   2.5 and 3.9 at 3.4 (1052 each), nearly all where there are no side walls for 2
-  cells or more after it; with them 0, 0.1 and 0.3 %. After the 180 at the goal a
-  race's way back starts 3 deg off whatever it stopped at. It is made in the turn
+  cells or more after it; with them 0, 0.1 and 0.3 % (weighed as now, under 0.1).
+  After the 180 at the goal a race's way back starts 3 deg off whatever it stopped
+  at. It is made in the turn
   itself: braking before it leaves <= 1-1.4 deg at 300-450 mm/s (the measure in
   it), the launch <= 1.5, and the wall that was ahead already reads it at rest (SL
   1.25-1.45 mm per deg, SR 0.65-0.9). Per turn, not per degree: the 360 ones

@@ -87,11 +87,9 @@ static move_result_t sense_here(wall_sense_t *w, uint8_t sides_recorded){
         telemetry_background_row();
         return MOVE_OK;
     }
-    // After a turn only "no wall" sides are recorded (stopped, they caught posts: 5 phantoms in 14); not at the start.
-    if(!w->moving && turned){
-        if(w->left == SEEN_PRESENT) w->left = SEEN_DOUBTFUL;
-        if(w->right == SEEN_PRESENT) w->right = SEEN_DOUBTFUL;
-    }
+    // After a turn the sides are walls already seen from a better place (in front, on the way in): not recorded. They caught
+    // posts (5 phantoms in 14), or missed the wall just seen in front and the robot turned back to it, for ever.
+    if(!w->moving && turned) w->left = w->right = SEEN_DOUBTFUL;
     if(w->front != SEEN_DOUBTFUL) maze_observe(pose.x, pose.y, pose.h, w->front == SEEN_PRESENT);
     if(w->left != SEEN_DOUBTFUL) maze_observe(pose.x, pose.y, heading_left(pose.h), w->left == SEEN_PRESENT);
     if(w->right != SEEN_DOUBTFUL) maze_observe(pose.x, pose.y, heading_right(pose.h), w->right == SEEN_PRESENT);
@@ -348,7 +346,7 @@ static move_result_t drive_leg(next_cell_fn decide, void *ctx, uint8_t *reached)
     uint8_t entered = 0;
     leg_decided = 0;
     move_result_t r = motion_explore(speed, decide, ctx, &entered);
-    if(entered) turned = 0;     // stopped where it turned: its sides at rest still only count as "no wall"
+    if(entered) turned = 0;     // stopped where it turned: its sides at rest still do not count
     *reached = entered;
     if(entered < leg_decided){
         // Stopped short (an obstacle: backed up to a cell centre).

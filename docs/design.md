@@ -117,8 +117,11 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   Read at the stop they caught the next post as phantom walls (9 in
   the first logs, some at 82-98 mm). `wall_sense_t.moving` says which way
   they were read. Read at the stop right after a turn they gave 5 phantoms in
-  14, so `sense_here()` then records only "no wall" (those walls were seen
-  before the turn anyway). At the start they are trusted: the robot was
+  14, so `sense_here()` then does not record them: those walls were seen before
+  the turn, from a better place. (Until 12-24 it recorded their "no wall"; a robot
+  that had turned too far missed so the wall it had in front, turned back to it,
+  saw it, and so on, for ever, each turn adding its error.) At the start they are
+  trusted: the robot was
   placed centred by hand, and doubting them cost the 16x16 search 33% more
   actions in the simulator. No pause before sensing: the controlled stops do
   not rock the chassis (searches with 10 and 0 ms mapped the practice maze

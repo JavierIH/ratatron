@@ -17,6 +17,8 @@ static uint32_t rng_state = 1;
 static uint32_t abort_after;
 static uint32_t abort_after_cells;
 static uint32_t false_block;    // this path or leg of the run stops blocked with no wall there; 0: none
+static uint8_t sides_miss;      // turned too far, the side beams leave the cell: no wall read there at rest...
+static uint8_t just_turned;     // ...after a turn in place
 
 uint32_t sim_rand(void){
     // xorshift32
@@ -184,6 +186,12 @@ void sim_reset(double sensor_noise, uint32_t seed){
     side_doubt = 0.0;
     front_doubt = 0.0;
     sides_fresh = 0;
+    sides_miss = 0;
+    just_turned = 0;
+}
+
+void sim_sides_miss(void){
+    sides_miss = 1;
 }
 
 void sim_side_doubt(double probability){
@@ -250,13 +258,14 @@ move_result_t motion_sense_walls(wall_sense_t *out){
     if(side_doubt > 0.0 && rand_unit() < side_doubt) out->left = SEEN_DOUBTFUL;
     if(side_doubt > 0.0 && rand_unit() < side_doubt) out->right = SEEN_DOUBTFUL;
     if(front_doubt > 0.0 && rand_unit() < front_doubt) out->front = SEEN_DOUBTFUL;
+    if(sides_miss && just_turned) out->left = out->right = SEEN_ABSENT;
     out->moving = sides_fresh;
     sides_fresh = 0;
     return MOVE_OK;
 }
 
 move_result_t motion_forward(uint8_t cells, int16_t cruise_speed){
-    sides_fresh = 0;
+    sides_fresh = just_turned = 0;
     sim_stats.actions++;
     sim_stats.forward_moves++;
     for(uint8_t i = 0; i < cells; i++){
@@ -286,7 +295,7 @@ static uint8_t side_on_the_way(uint8_t wall){
 
 // A search leg: straight on, each cell decided inside it with its walls in view.
 move_result_t motion_explore(int16_t speed, next_cell_fn decide, void *ctx, uint8_t *entered){
-    sides_fresh = 0;
+    sides_fresh = just_turned = 0;
     sim_stats.actions++;
     sim_stats.legs++;
     *entered = 0;
@@ -341,7 +350,7 @@ move_result_t motion_run_path(const run_path_t *path, int16_t cruise_speed, int1
         sim_stats.curve_speed_last = curve_speed;
         break;
     }
-    sides_fresh = 0;
+    sides_fresh = just_turned = 0;
     sim_stats.actions++;
     sim_stats.paths++;
     *entered = 0;
@@ -378,6 +387,7 @@ move_result_t motion_run_path(const run_path_t *path, int16_t cruise_speed, int1
 
 move_result_t motion_turn(int8_t quarter_turns){
     sides_fresh = 0;
+    just_turned = 1;
     sim_stats.actions++;
     sim_stats.quarter_turns += (uint32_t)(quarter_turns < 0 ? -quarter_turns : quarter_turns);
     elapse(SIM_QUARTER_TURN_S * (quarter_turns < 0 ? -quarter_turns : quarter_turns), 0,

@@ -374,7 +374,7 @@ search leg; the dump comes when the run ends).
     Check a change to any of it with `ratatron rules` first (the real
     recordings; `--light 100`, `--walls 0.85`: another venue), then in the simulator.
   - Side walls are read on the way in (`SIDE_PASS_MM`), not at the stop
-    (posts give phantoms); right after a turn only "no wall" is recorded.
+    (posts give phantoms); right after a turn in place they are not recorded.
     Squaring on a front wall only within `SQUARE_MAX_SKEW_MM`.
   - `TURNTICKS` (403) is the in-place turn's scrub, calibrated with `CAL
     NOISE` / `CAL TURN` against a wall.

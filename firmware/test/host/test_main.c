@@ -1200,6 +1200,31 @@ static void test_blocked_leg_keeps_turned(void){
     maze_set_goal(GOAL_X0, GOAL_Y0, GOAL_X1, GOAL_Y1);
 }
 
+// Turned too far, the side beams miss the wall the robot had in front: it must not turn back to it, for ever.
+static void test_sides_missed_after_turns(void){
+    maze_set_goal(7, 7, 8, 8);
+    int ok = 0;
+    for(uint32_t m = 1; m <= 20; m++){
+        truth_generate(m * 7907u, 40);
+        uint32_t turns[2];
+        run_result_t r = RUN_OK;
+        for(int miss = 0; miss < 2; miss++){
+            maze_init();
+            params_reset();
+            fake_flash_wipe();
+            sim_reset(0.0, m);
+            if(miss) sim_sides_miss();
+            search_set_home();
+            r = search_explore();
+            turns[miss] = sim_stats.quarter_turns;
+        }
+        ok += r == RUN_OK && turns[1] == turns[0] && sim_stats.crashes == 0;
+    }
+    printf("searches whose sides miss the walls after every turn: %d/20 as those that see them\n", ok);
+    CHECK_EQ(ok, 20);
+    maze_set_goal(GOAL_X0, GOAL_Y0, GOAL_X1, GOAL_Y1);
+}
+
 // Race 2.3: the verified route with turns in place, there and back, home and ready.
 static void test_fast_run_no_curves(void){
     maze_set_goal(7, 7, 8, 8);
@@ -2777,6 +2802,7 @@ int main(int argc, char **argv){
     test_fast_run_surprise_wall();
     test_race_false_block();
     test_blocked_leg_keeps_turned();
+    test_sides_missed_after_turns();
     test_fast_run_no_curves();
     test_race_return_curves();
     test_search_modes();

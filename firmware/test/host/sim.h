@@ -48,6 +48,7 @@ void sim_abort_after_cells(uint32_t cells);           // STOP at the first stop 
 void sim_false_block(uint32_t path);                  // that path or search leg of the run (1 = the first) stops blocked, no wall there
 void sim_side_doubt(double probability);               // side readings reported doubtful
 void sim_front_doubt(double probability);              // front readings at rest reported doubtful (one sensor only)
+void sim_sides_miss(void);                             // the sides at rest after a turn in place read no walls
 uint32_t sim_rand(void);
 #ifdef SIM_ON_ROBOT
 void virtual_elapse(double seconds, int16_t speed, int8_t turn);
