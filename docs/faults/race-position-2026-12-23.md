@@ -322,7 +322,9 @@ The times do not change. With all of them on, each rule off in turn (fast simula
 | what the front pair reads off | 5 / 9 | 75 / 153 | 4 / 11 | 3 / 6 | 4 / 12 | 15 / 19 |
 
 The last one needs a stronger light to show: with +200 counts, 7 / 14 of 4734 with
-it and 18 / 61 without. In searches the light alone does the work there: 3 of 1578
+it and 18 / 61 without; on walls x1.15, 14 / 32 and 27 / 53. A pair that reads 10 mm
+off when the run begins costs little: 13 / 31 long and 11 / 13 short, against 10 / 16.
+In searches the light alone does the work there: 3 of 1578
 fail with +100 counts and 229 without it, 1 and 180 on walls x0.85.
 
 The posts' rule is what the side walls do, not the correction along the track by wall

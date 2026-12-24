@@ -52,7 +52,8 @@ Without the robot:
   get there and back from 2.2 to 0.45 %. Whole competitions of 7 minutes, simulated
   on the 526 mazes: with some race to the goal 503 to 523, the best time 6 % sooner,
   10 % with the two speeds left to try. Not on the robot yet. Next: the plan of
-  `docs/testing.md`, then delete what showed nothing and the knobs, and merge.
+  `docs/testing.md`, then delete what showed nothing, and merge
+  `race-speed-lean` (this one without the temporary knobs, the same robot).
 
 - Issue 22, review of 10-22 and audit of 11-11 (`docs/review.md`, last
   two sections). The audit (A1-A6, the doubtful front) is validated on

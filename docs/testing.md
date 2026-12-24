@@ -78,7 +78,8 @@ Afterwards: commit the logs and recordings. A rule that shows nothing goes, the
 values that won go into `robot_config.h`, and so do the temporary knobs
 (`CARRY`, `FRONT_CURVE`, `FRONT_LEARN`, `STEER_DRIFT`, `LIGHT`, `POSTS`, `ALIGN_REF`,
 `RACE_ACCEL`, `CURVE_CHAIN`, `CURVE_PRE_SLIP`, `CURVE_PRE_V0`) with what only they
-used.
+used: branch `race-speed-lean` is that already, the same robot to the last digit in
+3156 simulated races and 526 searches (practice flash 97.5 to 96.0 %).
 
 Then, by `docs/roadmap.md`: the large maze (a long stretch), with it the two
 ways to search compared and the legs at 600.
