@@ -343,8 +343,26 @@ the rows of 3156 and 9468, half are seeds never used to choose anything: alone, 
 | a lamp of 200 counts to the east, races there and back | 1578 | 104 | 60 |
 | +200 counts on every other square of 8 x 8 cells, the same | 1578 | 254 | 193 |
 
-The times do not change. With all of them on, each rule off in turn (fast simulator,
-3156 races each on seeds not used before; not to the goal / not there and back):
+The times do not change. Three changes since (12-24): a post is weighed by the
+distance behind it, not taken whole as in that table; and two of the ways the
+searches left still failed had nothing to do with posts, a false slip
+(`centring.md`, section 13) and turning in place for ever between two sensors that
+disagree about a wall (`docs/measurements.md`). Runs that fail, on seeds never used:
+
+| | runs | the table's rule | weighed | and no false slip | nor turning for ever |
+|---|---|---|---|---|---|
+| searches | 4208 | 10 | 6 | 3 | 1 |
+| +200 counts on every other square of 8 x 8 cells | 1052 | 211 | 124 | 80 | 79 |
+| a lamp of 200 counts to the east | 1052 | 32 | 24 | 4 | 2 |
+| races there and back | 4734 | 13 | 13 | 16 | the same |
+| irregular robots | 4734 | 218 | 233 | 255 | the same |
+| the lamp | 3156 | 147 | 152 | 144 | the same |
+
+The races only change by chance: on 9468 more of each, 42 -> 43 and 537 -> 550 with
+the slip's limit.
+
+With all of the rules on, each off in turn (fast simulator, before those changes, 3156
+races each on seeds not used before; not to the goal / not there and back):
 
 | off | home | irregular robots | +100 counts | walls x0.85 | front pair 5 mm off | started 15 mm behind |
 |---|---|---|---|---|---|---|
@@ -426,10 +444,9 @@ a couple of ms, from a sensor that answers every 16 and 20-24 late; this one onl
   fixed and 12 new, 45 and 68, 47 and 65.
 - The posts otherwise, races that fail against section 6's rule. Irregular robots,
   of 3156: without the nose's lever 175 -> 184, nothing between one post and the
-  next 180, the curves' heading learnt from them too 174. Of 4734: each weighed by
-  the distance behind it 253 -> 259, a Kalman filter of place and heading 287, the
-  first post's angle taken whole, with nothing left for the heading held (a quarter,
-  now) 276 -> 274, and 20 -> 22 at home.
+  next 180, the curves' heading learnt from them too 174. Of 4734: a Kalman filter of
+  place and heading 253 -> 287, the first post's angle taken whole, with nothing left
+  for the heading held 276 -> 274, and 20 -> 22 at home.
   Averaging the two sides' posts, +200 counts on squares of 8 x 8 cells: 193 -> 208 of
   1578. And the stop's lateral error carried through a turn in place: searches 9
   -> 25 of 3156.
@@ -448,8 +465,8 @@ a couple of ms, from a sensor that answers every 16 and 20-24 late; this one onl
 
 ## 8. What remains
 
-Simulated, 0.45 % of the races there and back and 0.3 % of the searches, where
-there are no side walls. Of eight traced, five were turns in place that missed by
+Simulated, 0.4 % of the races there and back and one search in 4208, where there
+are no side walls. Of eight traced, five were turns in place that missed by
 8-14 deg, three stops already 48-64 mm off along the corridor, before the turn.
 And a light that changes along the way (section 5).
 

@@ -12,17 +12,18 @@ state of each issue in `ISSUES.md`.
 - Simulator: 523 of 523 searches end with the optimal path verified,
   182 s on average; 0 searches fail in 4184 with 3 % noise (4 before
   11-11); the race's route to the goal takes 17.5 s at 900/400.
-  `make -C firmware/test/host`: 10959 checks; tools: 43 tests.
+  `make -C firmware/test/host`: 11082 checks; tools: 43 tests.
 - Robot: flashed 11-13 (`practice`) with all of it, and validated that
   day (`docs/testing.md`, session of 11-13): the wall-end hold of the
   centring (GitHub issue #1), `IR_DELAY_MS` 22, races that only read the
   map, the audit's A3-A5, the doubtful front, the followers' own map.
-- Races, since 12-23 on the branch `race-speed`, still to run on the robot:
+- Races, since 12-23 (in `develop` since 12-24), still to run on the robot:
   they correct their place along the route and, like the search, centre
   themselves by the posts where there are no side walls
-  (`docs/faults/race-position-2026-12-23.md`).
-- Sizes on it: `competition` RAM 48.4 %, flash 88.4 % (7.2 KB free);
-  `practice`/`dev` RAM 80.1 %, flash 97.5 % (1.6 KB free; the knobs of the
+  (`docs/faults/race-position-2026-12-23.md`). The last firmware that ran on
+  it is b2ef029 (11-17).
+- Sizes: `competition` RAM 48.4 %, flash 88.6 % (7.1 KB free);
+  `practice`/`dev` RAM 80.1 %, flash 97.7 % (1.4 KB free; the knobs of the
   next session go after it).
 
 ## Rules that hold (do not break them)

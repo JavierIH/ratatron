@@ -12,7 +12,7 @@ search and 6 or 7 races; then three walls out (layout J) for three straights, a
 search and a race. Every command below was rehearsed in this order in the
 simulator (but the `RESET`: its chip does not reboot).
 
-Before: branch `race-speed`, `ratatron flash practice` (a saved map survives,
+Before: `develop`, `ratatron flash practice` (a saved map survives,
 step 2 erases it), battery charged, wheels and floor clean, layout E
 (`mazes.md`). `ratatron connect &`, then `ratatron send`.
 

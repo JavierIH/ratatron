@@ -6,9 +6,11 @@ commit when done. Details go in the docs it points to, not here.
 
 ## Next session
 
-At the robot: the plan of `docs/testing.md` (one flash of `practice` from the
-branch `race-speed`; a search and 6-7 races on E; three straights, a search and
-a race on J). It covers what waited for a flash: the races' position rules and the
+At the robot: the plan of `docs/testing.md` (one flash of `practice` from
+`develop`; a search and 6-7 races on E; three straights, a search and
+a race on J), before any competition: what `develop` has since b2ef029 (11-17), the
+last firmware the robot ran, only recordings and the simulator have seen. It covers
+what waited for a flash: the races' position rules and the
 posts (issue 25), the run-up at 2000 (11-17,
 `docs/faults/race-slip-2026-11-17.md`), the centring between chained curves
 (11-23, `docs/faults/chained-curves-2026-11-23.md`) and the front reference
@@ -38,18 +40,18 @@ Without the robot:
 
 ## Open
 
-- Issue 25, where a race loses its position (12-23, branch `race-speed`,
+- Issue 25, where a race loses its position (12-23, in `develop` since 12-24,
   `docs/faults/race-position-2026-12-23.md`): on the recordings of the 57 real
   races, the lateral error after a curve goes from 11.3 to 5.4 mm rms with the
   new rules (`ratatron rules`, no simulator); simulated, races that reach the
   goal of 526 real mazes 78 to 99 %, 1-2 % sooner. What another venue's light or
   walls do to the IR is learnt in each run (12-24): simulated, with up to 200
   counts more or on walls that reflect from a quarter less to a third more, 98.6
-  to 99.4 % of the searches end well (develop 10 to 94 %), the races nearly as at
+  to 99.4 % of the searches end well (before, 10 to 94 %), the races nearly as at
   home. Where there are no side walls the posts passed centre the robot (12-24):
   recorded ones say it within 1-4 mm; simulated with turns that miss as the
-  recorded ones, the searches that fail go from 4.2 to 0.3 %, the races that do not
-  get there and back from 2.2 to 0.45 %. Whole competitions of 7 minutes, simulated
+  recorded ones, the searches that fail go from 4.2 to under 0.1 %, the races that
+  do not get there and back from 2.2 to 0.4 %. Whole competitions of 7 minutes, simulated
   on the 526 mazes: with some race to the goal 503 to 523, the best time 6 % sooner,
   10 % with the two speeds left to try. Not on the robot yet. Next: the plan of
   `docs/testing.md`, then delete what showed nothing, and merge
