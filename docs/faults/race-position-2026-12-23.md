@@ -189,7 +189,9 @@ the way back, and touches:
 | 105, wheels that slip more (`--slip 6`) | 6 + 1 of 304, 10 | 0 of 315, 0 | the same |
 
 And the whole cycle from a blank flash, each map by the robot's own search: 523 searches
-and 1569 races, none failed, no touch.
+and 1569 races, none failed, no touch. The 128 mazes that the races' new costs and the
+search's clock change (12-24, `measurements.md`), again with them: none of the 512 failed,
+no touch, 1.2 / 0.5 / 0.7 % sooner, and the searches of over 5 minutes from 20 to 9.
 
 It is the kinder of the two: its curves turn what the encoders say (section 8), one
 like the next. The fast one scatters them, and still loses 0.45 % there and back.
