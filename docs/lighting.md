@@ -23,7 +23,7 @@ is the same wherever it is, so what they read over or under home's is the light,
 or walls that reflect more or less, and it comes off the four sensors. `IR` prints
 it (`light`: the last run's, 0 after a reset). Simulated, the search and the races
 do as at home up to 200 counts of light, and on walls that reflect from a quarter
-less to 15 % more; not on the robot yet. Light that changes along the way is
+less to 15 % more; the robot has only run in home's light (12-25: -11 to +6 counts). Light that changes along the way is
 another matter: 200 counts on part of the maze, the sun through a window, still
 fail 16 % of the searches (74 % before), a lamp of 200 from one side 3 %. Shade it.
 

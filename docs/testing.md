@@ -6,90 +6,89 @@ the test layouts: docs/mazes.md.
 
 ## Next robot session (plan)
 
-The races' position rules and the posts (`docs/faults/race-position-2026-12-23.md`),
-which only recordings and the simulator have seen. One flash; on layout E a
-search and 6 or 7 races; then three walls out (layout J) for three straights, a
-search and a race. Every command below was rehearsed in this order in the
-simulator (but the `RESET`: its chip does not reboot).
+1. The firmware of after 12-25 (`competition`), a minute: layout E, the robot at the
+   start; `GOAL 3 2`, `LOG 2`, `MODE 1`, `START`, then `MODE 2 6`, `START`. `End: OK`
+   twice, 31 actions, the race to the goal in ~3 s (`t=` in its first `route` line).
+   It is what ran that day, its two winning values as defaults instead of by `TUNE`.
+   `ERASE` when done: the goal goes back to the centre.
+2. By `docs/roadmap.md`: the large maze (a long stretch), with it the two ways to
+   search compared and the legs at 600.
 
-Before: `develop`, `ratatron flash practice` (a saved map survives,
-step 2 erases it), battery charged, wheels and floor clean, layout E
-(`mazes.md`). `ratatron connect &`, then `ratatron send`.
+## Robot session of 12-25 (results)
 
-Stop at the first contact, `!!` line, `End: FAILED` or lateral over 20 mm, and
-look at the recording before going on.
+Flashed `practice` 20:02 (develop 5b8c2a2: the races' position rules, the light and
+the posts of 12-23 and 12-24, with their temporary knobs), on layouts E, J and F.
+Log `software/logs/2026-12-25_20-19-00.log`, recordings
+`software/calib_data/2026-12-25_*`. Two searches, 12 races there and back, three
+straights along posts and 20 laps: all of them ended where they should, no touch, no
+`!!`. One race on E and all of J filmed from above with a phone: with the camera
+solved from the floor's lines and the posts, and the robot's outline fitted to each
+frame, that is where it really was, within ~1 mm. The videos are not in the repo.
+In every table, mm left of the centre line.
 
-1. **Boot.** `STATUS`: no `!!`, stack never used ~3.1 KB (3292 B on 11-17, with
-   164 B less RAM in use). After the races: ~2.5 KB (2908), and SysTick worst under
-   ~500 us (424-444 on 11-13, with the recorder; the rules, the light and the posts
-   add 52 on the emulated chip). `ACCEL 3000 TURNTICKS 403 KP 8.00 KD 0.60`, or
-   `DEFAULTS`: they are saved with the map and survive the flash.
-2. **A search.** `ERASE`, `HOME`, `LOG 2`, `MODE 1`, `START`: `End: OK`, ~31
-   actions, `late 0`, the map as drawn, cost 54. The `front aligned` lines go
-   both ways (64 of 65 went backwards before). Every move's line ends with what
-   the robot has learnt, `light=COUNTS front=STOP/CURVEmm`; by the recordings,
-   here: light 0 to 15 (counts the sides read over home's: negative, walls that
-   reflect less), STOP towards -4 (it was a step of its own, by hand: the front
-   reference), CURVE 0 until a race. Then `ratatron calib --turns` on the
-   session's log: what the turns in place miss by, never measured in a search.
-   Expected `TURNTICKS 403 is right` and sd 2-4 deg.
-3. **The rules, on and off.** Three races 2.4, the robot each time 15 mm behind
-   the start cell's centre (40 mm from its back to the wall behind, 55 when
-   centred), each with `HOME`, `MODE 2 4`, `CAL RUN`, `START`:
-   - as flashed;
-   - `TUNE FRONT_CURVE 0`;
-   - also `TUNE CARRY 0`, `TUNE STEER_DRIFT 0`, `TUNE CURVE_PRE_SLIP 7`: the
-     races before.
+1. Health: the stack never used 3124 B at boot, 2412-2476 after races; SysTick worst
+   477-508 us, the recorder on; flash writes 56-64 us a halfword. The worst decision
+   on the way 5.1 ms (1024 pops; 4.5 before the rules), none late.
+2. The search on E: 31 actions, the map right, cost 54. Its 13 `front aligned` all
+   went forwards, 5.2 mm (median): the legs stop where the front pair reads 92 and it
+   goes on to 88. `calib --turns`: its turns in place miss by -0.5 +- 0.4 deg per 90,
+   sd 1.5, so `TURNTICKS` 403 stays. Learnt: light -5 to -3 counts, front 0 mm.
+3. The rules on and off, race 2.4 with `CAL RUN`, as the robot read it (the
+   recordings of 09-26 to 11-17: 11.3 rms):
 
-   `ratatron calib` on each recording, the `curve` lines. Expected, simulated:
-
-   | | curve 1 late | lateral after curves 1-6, mm |
+   | | after curves 1-6 | rms |
    |---|---|---|
-   | as flashed | -3 mm | -3, +1, 0, +1, +1, +1 |
-   | `FRONT_CURVE 0` | -16 | -13, +4, 0, +2, +2, +1 |
-   | the races before | -15 | -14, +5, -11, +8, -7, -1 |
+   | every rule, from the centre | -6, +3, +3, 0, -5, -10 | 5.6 |
+   | every rule, from 20 mm behind it | -6, +9, +9, -4, 0, -2 | 5.9 |
+   | without the wall ahead, from 20 mm behind | -13, +10, +6, -3, -4, -3 | 7.4 |
+   | the races before, from the centre | +6, -1, +13, +2, +13, -3 | 8.0 |
 
-   (30 robots, 2-6 mm sd between them.) Then `RESET`: the rules on again, what
-   was learnt at 0, the map from the flash.
-4. **Speed.** From the centre, with `CAL RUN`: `MODE 2 5`, `MODE 2 6`, then
-   `MODE 2 6` after `TUNE CURVE_CHAIN 480`. To the goal (`t=` in the first
-   `route` line): 3.3, 3.3 and 2.9 s simulated, against 3.43 on 11-17. The
-   `curves:` line under 8 mm rms in each (11.3 the recordings before), the
-   first straight parallel to the walls within 2 deg.
-5. Only if 4 was clean and the battery holds: the last one again with `TUNE
-   RACE_ACCEL 2500`, the first straight still within 2 deg.
-6. **The posts.** `RESET`, layout J: three walls less than E. The robot in (0,1)
-   facing east, its back to the wall, `CAL STRAIGHT 3 450` three times, then
-   `ratatron calib` on each, the `posts` line (mm left of the centre line by each post
-   passed; in brackets, the ones that read far, on the other side):
+   So the wall ahead takes off half of what a bad start costs at the first curve,
+   and the rest what the later ones did.
+4. Speed, on E's staircase of six curves (`t=`: until it rests at the goal):
 
-   | the robot at the start | `TUNE POSTS` | posts 1, 2 and 3 | stops |
+   | race | its nose in the goal's cell | `t=` | rms after curves |
    |---|---|---|---|
-   | 20 mm to the left, 28 from its side to the line of posts | 0 | +19, +20, +20 | 20 mm left |
-   | the same | 300 | +21, -4, -11 | 8 mm right |
-   | centred, turned 4 deg to the left (1 mm every 14) | 300 | +5, +13, +9 | 6 mm left |
+   | 2.4 | 3.79 s | 4.29 | 5.6 |
+   | 2.5 | 3.02 s | 3.49 | 5.4 |
+   | 2.6, chains of curves at 400 | 3.04 s | 3.36 | 4.4 |
+   | 2.6, at 480 | 2.62 s | 3.11 | 3.6 |
+   | and `RACE_ACCEL` 2500, three times | 2.58, 2.59, 2.58 s | 2.90, 3.10, 2.98 | 6.7, 5.4, 5.5 |
+   | 11-17: 2.6, at 400 too, `ACCEL` 2000, twice | 3.07 s | 3.43, 3.62 | 6.6, 8.2 |
+   | 11-17: at `ACCEL` 3000, twice | 2.99 s | 3.38, 3.43 | 15.2, 11.9 |
 
-   (Simulated.) The first one says how posts read at that speed: if its three are
-   not +20, the difference goes to `STEER_POST_NEAR_MM`. In the second the robot crosses
-   the line, as meant: one post cannot tell off the line from turned. Do not run the third
-   with `POSTS` 0: it would stop 38 mm off, 10 from the posts. Then `ERASE`, `HOME`, `MODE 1`,
-   `START` (goal after 11 actions, start after 19) and a race `MODE 2 5` with
-   `CAL RUN`: `End: OK`, `yaw=DEG/posts` in the lines of the middle row.
-7. Only if there is time, the best proof before a large maze: layout F. From J, out
-   the walls east of (0,0), (1,0) and (1,2); in, east of (0,1), (1,1) and (2,1), north
-   of (1,0) and (1,1). The robot at the start facing north, `CAL LAPS 20 480`: 80 curves
-   in one move, under a minute. `end=IR`, `err=` under 5 deg (simulated 2.5-3.6; on
-   11-17 9.5, 14, 7.7 and a `SLIPPED`).
+   At 2500 the first straight stayed parallel to the walls (-0.7, +1.6, +0.7 deg; at
+   3000, on 11-17, 5-6 deg of slip). By the video, the last of the three was -1.9, +0.1,
+   +8.8, -2.2, +0.1 and -2.7 off after its curves, 3.9 rms: it read itself (-5.7, -1.4,
+   +7.6, -5.2, -2.7, -7.1) ~3 mm to the right of where it was.
+5. The posts, on J: from (0,1) to the east, `CAL STRAIGHT 3 450`, by the video at each
+   post:
 
-Afterwards: commit the logs and recordings. A rule that shows nothing goes, the
-values that won go into `robot_config.h`, and so do the temporary knobs
-(`CARRY`, `FRONT_CURVE`, `FRONT_LEARN`, `STEER_DRIFT`, `LIGHT`, `POSTS`, `ALIGN_REF`,
-`RACE_ACCEL`, `CURVE_CHAIN`, `CURVE_PRE_SLIP`, `CURVE_PRE_V0`) with what only they
-used: branch `race-speed-lean` is that already, the same robot to the last digit in
-3156 simulated races and 526 searches (practice flash 97.7 to 96.2 %).
+   | | posts 1, 2 and 3 |
+   |---|---|
+   | without them, 10 off and a little turned | +10, +13, +16, on to +17 at the stop |
+   | with them, the same start | +10 -> +1 |
+   | with them, turned 5.5 deg to the left | -3 -> +14, and parallel from there |
 
-Then, by `docs/roadmap.md`: the large maze (a long stretch), with it the two
-ways to search compared and the legs at 600.
+   The last one would have ended ~50 mm off, against the wall. At 450 a post reads
+   4.4 mm nearer than a wall would, not 8: the robot stays short of the centre line,
+   never past it, so `STEER_POST_NEAR_MM` stays.
+6. The search on J: the goal after 11 actions, back after 19. Races 2.5 and 2.6
+   clean (`t=` 1.85 and 1.66 s): along the posts at 900 they came from 6-8 mm off to 1-2.
+   The worst seen in the day was there: the way back of the 2.6 went to 16 mm off at 600
+   and rested 12 mm off and 4 deg turned.
+7. `CAL LAPS 20 480` on F, at 900 / 480 and `RACE_ACCEL` 2500: 80 curves and 34.3 m in one
+   move, 55.7 s, `end=IR`, never more than 3.23 deg behind (11-17: 9.5, 14, 7.7 and a
+   `SLIPPED`). After its first 8 curves, 5.1 rms. The front pair's error it learnt before
+   curves went to -9.8 mm, with 80 to the same side: +0.6 to +3.1 in the races.
+8. Decided: chains of curves at the route's speed (their limit deleted), races speed up
+   at 2500, the temporary knobs deleted (`CARRY`, `FRONT_CURVE`, `FRONT_LEARN`,
+   `STEER_DRIFT`, `LIGHT`, `POSTS`, `ALIGN_REF`, `RACE_ACCEL`, `CURVE_CHAIN`,
+   `CURVE_PRE_SLIP`, `CURVE_PRE_V0`). The references stay: by the video a robot in the
+   middle of its cell reads 85.5 +- 1 in front (12 stops, `FRONT_WALL_REF_MM` 88) and SL 91
+   / SR 74 at the sides (89 / 76): 2-3 mm, the front's learnt anyway.
+   That firmware against the one flown, with the two values: the same to the last digit
+   in 3156 simulated races and 526 searches.
 
 ## Robot session of 11-17 (results)
 
@@ -110,7 +109,7 @@ Log `software/logs/2026-11-17_21-48-02.log`, recordings
 5. At 900 with `ACCEL` 3000 the run-up slips: the encoder heading 5-6.5
    deg off the walls, 2.5 entered the last straight 22.7 mm to the inside.
    `ACCEL` 2000: -0.4 deg, entries -0.6 / +10.4 mm, the same time to the
-   goal. Now the races' limit (`RACE_ACCEL_MM_S2`, next flash).
+   goal. Since then the races' limit (`RACE_ACCEL_MM_S2`; 2500 since 12-25).
 6. The IR at an angle: in (3,0) (walls south and east), one slow 90 deg turn
    (`TURN 50`, `CAL TURN 1`, back with `CAL TURN -1`; it came back square by
    eye), against the simulator's model at the cell centre: SL/SR within 3
@@ -428,9 +427,11 @@ for the 9600-baud UART (the 2001 pops are ~8 ms). Fix: issue 15 (a).
 - With time for a trial search there: `LOG 2` before it, then `ratatron calib
   --turns` on its log. If it says another `TURNTICKS`, set it before the
   search that counts (another floor; 2 % off, three times as many fail).
-- `CONT ON` (default). Mode 1, then race 2.4 (FAST 800 CURVE 300) and only
-  with it clean 2.5 (FAST 900 CURVE 400); 2.6 (CURVE 480) is not safe
-  (issue 12). Race 2.3 (no curves) if the curves fail.
+- `CONT ON` (default). Mode 1, then race 2.4 (800/300), for a time that counts, and
+  with it clean 2.6 at once (900/480): 1.1 % sooner than going through 2.5 (1046
+  simulated competitions of 7 minutes, 99.7 % of the races get there either way), and
+  clean in all its runs of 12-25. If 2.6 fails, 2.5 (900/400). With time for one race
+  only, 2.6. Race 2.3 (no curves) if the curves fail.
 - After an abort: the robot at the start facing north, `HOME`, `START` (or
   START on the button).
 

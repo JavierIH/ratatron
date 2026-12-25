@@ -24,10 +24,10 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   `robot_config.h`.
 - `ACCEL` 3000 mm/s^2 is near the grip limit: at 5000 the wheels slipped
   when braking (the encoders stopped on target, the robot 6 mm further).
-  A route's run (races, `CAL`) speeds up at most at 2000
+  A route's run (races, `CAL`) speeds up at most at 2500
   (`RACE_ACCEL_MM_S2`): at 3000 the run-up to 900 slipped, the encoder
   heading 5-6.5 deg off the walls, carried by the curves that followed
-  (11-17, layout E). It brakes at `ACCEL`: no recording shows a slip there
+  (11-17, layout E); at 2500, under 2 (12-25). It brakes at `ACCEL`: no recording shows a slip there
   (`docs/measurements.md`; `path_start()` takes both). The search keeps
   3000 for both: its legs decide each cell at the braking point, and later
   braking keeps the cell's walls in view.
@@ -43,8 +43,8 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   distance is an obstacle: brake and back up to the last cell centre passed
   (`MOVE_BLOCKED`). A wall seen square from farther away, where the map had a
   passage, stops the move at the centre of the cell before it (`end=WALL`).
-- Another light, other walls (since 12-24; recordings and simulation, not yet
-  on the robot: `docs/faults/race-position-2026-12-23.md`, section 5). The
+- Another light, other walls (since 12-24, from recordings and simulation; the
+  robot has only run in home's light: `docs/faults/race-position-2026-12-23.md`, section 5). The
   cubics are this house's: its light and its walls. Nothing subtracts the
   ambient, so a room's light adds counts to every reading, and walls that
   reflect more or less change it by a share. But between two walls SL + SR is
@@ -92,8 +92,8 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   confirmed on 2026-09-27 at 88.1/75.3 by rounds of four quarter turns at
   three offsets (slopes 0.95 SL, 0.99 SR); a 180 deg pair is only valid with
   the robot centred front to back (12-17 mm off, the beams land by the post).
-- Where there are no side walls, the posts (`steer_posts()`, since 12-24;
-  recordings and simulation, not yet on the robot). With nothing beside it the
+- Where there are no side walls, the posts (`steer_posts()`, since 12-24; on the
+  robot 12-25, `docs/testing.md`). With nothing beside it the
   robot keeps the heading the last wall or turn left it, and a degree is 17 mm a
   metre: 37 of 41 failed simulated searches had not seen a side wall since their
   last turn in place. A post passed is a side reading that comes and goes before
@@ -163,8 +163,8 @@ behind the constants: docs/measurements.md. AGENTS.md has the rules.
   centring waits through a curve (above). The front sensors are only used
   with readings taken on a straight, or, for the next curve's start, within
   15 mm of one (3 deg off its axis).
-- The races' position (since 12-23; recordings and simulation, not yet on the
-  robot: `docs/faults/race-position-2026-12-23.md`). There is no gyro and the
+- The races' position (since 12-23; on the robot 12-25, `docs/testing.md`; the
+  evidence, `docs/faults/race-position-2026-12-23.md`). There is no gyro and the
   encoders are only the wheels, but a race reads more than its centring used.
   A lateral error before a curve is an along-track one after its 90 deg, so
   `path_carry()` moves all that follows by it. A wall ahead in a curve's cell

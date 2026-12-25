@@ -6,16 +6,9 @@ commit when done. Details go in the docs it points to, not here.
 
 ## Next session
 
-At the robot: the plan of `docs/testing.md` (one flash of `practice` from
-`develop`; a search and 6-7 races on E; three straights, a search and
-a race on J), before any competition: what `develop` has since b2ef029 (11-17), the
-last firmware the robot ran, only recordings and the simulator have seen. It covers
-what waited for a flash: the races' position rules and the
-posts (issue 25), the run-up at 2000 (11-17,
-`docs/faults/race-slip-2026-11-17.md`), the centring between chained curves
-(11-23, `docs/faults/chained-curves-2026-11-23.md`) and the front reference
-(`docs/faults/front-ir-offset-2026-11-17.md`), 94 to 88 and learnt from there on:
-no ruler and no step of its own.
+At the robot: a minute's check of the firmware left on it (`docs/testing.md`, the plan:
+layout E, a search and a race 2.6). Then the large maze (issue 11), when there is a long
+stretch.
 
 Also at the robot, for the simulator (issue 24), then into ratasim's
 `ratasim/config.py`: the mass (a scale), the centre of mass along the robot (a
@@ -39,23 +32,6 @@ Without the robot:
   long stretch is available), then one way to search and the legs at 600.
 
 ## Open
-
-- Issue 25, where a race loses its position (12-23, in `develop` since 12-24,
-  `docs/faults/race-position-2026-12-23.md`): on the recordings of the 57 real
-  races, the lateral error after a curve goes from 11.3 to 5.4 mm rms with the
-  new rules (`ratatron rules`, no simulator); simulated, races that reach the
-  goal of 526 real mazes 78 to 99 %, 1-2 % sooner. What another venue's light or
-  walls do to the IR is learnt in each run (12-24): simulated, with up to 200
-  counts more or on walls that reflect from a quarter less to a third more, 98.6
-  to 99.4 % of the searches end well (before, 10 to 94 %), the races nearly as at
-  home. Where there are no side walls the posts passed centre the robot (12-24):
-  recorded ones say it within 1-4 mm; simulated with turns that miss as the
-  recorded ones, the searches that fail go from 4.2 to under 0.1 %, the races that
-  do not get there and back from 2.2 to 0.4 %. Whole competitions of 7 minutes, simulated
-  on the 526 mazes: with some race to the goal 503 to 523, the best time 6 % sooner,
-  10 % with the two speeds left to try. Not on the robot yet. Next: the plan of
-  `docs/testing.md`, then delete what showed nothing, and merge
-  `race-speed-lean` (this one without the temporary knobs, the same robot).
 
 - Issue 22, review of 10-22 and audit of 11-11 (`docs/review.md`, last
   two sections). The audit (A1-A6, the doubtful front) is validated on
@@ -128,6 +104,16 @@ Without the robot:
   (1.7 deg at 480; the sim's 0.0-0.1) and do not slide outwards.
 
 ## Closed
+
+- 2026-12-25 Where a race loses its position (issue 25;
+  `docs/faults/race-position-2026-12-23.md`): the rules of 12-23 and 12-24 (the lateral
+  carried past a curve, the wall ahead of it, the heading's drift, the venue's light, the
+  posts) ran on the robot, `docs/testing.md`, session of 12-25: two searches, 12 races, the
+  posts and 20 laps, no touch; 3.6-6.7 mm rms off the line after a curve (11.3 before), race
+  2.6 in E's goal cell in 2.58 s (3.07). With them came the two speeds they were for: chains
+  of curves at 480 (their limit deleted) and a run-up at 2500. The temporary knobs deleted
+  (`race-speed-lean`, in `develop`). With it, what waited for a flash since 11-17: the
+  centring between chained curves and the front reference, 88.
 
 - 2026-11-17 RAM savings (`ram-savings`, merged into develop): 1.1 KB
   freed (planner queue 512 with an exact overflow, IR trail 32 ms,

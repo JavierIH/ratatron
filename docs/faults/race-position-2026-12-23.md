@@ -3,9 +3,9 @@
 Why the races of 11-17 ran 10-30 mm off the line on a staircase the simulator
 drove within 5 mm, found in the recordings of the real races, and the rules
 the firmware follows since. Three kinds of numbers, kept apart: measured on
-the robot (section 1), its recordings read again by the new firmware (3) and
-simulated (4). Nothing here has run on the robot yet (9). In the tables, `develop`
-is that of before, 64aaa1e; all of this is in it since 12-24.
+the robot (sections 1 and 9), its recordings read again by the new firmware (3) and
+simulated (4). In the tables, `develop` is that of before, 64aaa1e; all of this is in
+it since 12-24, and ran on the robot on 12-25.
 
 Signs: lateral > 0 is left of the line, late > 0 a curve that starts after the
 place it should.
@@ -55,9 +55,9 @@ where they add up:
 ## 2. The rules
 
 They change what the robot does with what it already reads, with no new offset.
-Each has a switch, to compare on the robot without reflashing.
+Each had a switch, to compare on the robot without reflashing (deleted 12-25).
 
-| Rule | Where | Off |
+| Rule | Where | Off, then |
 |---|---|---|
 | The lateral error before a curve is carried past it: what follows comes that much later or sooner | `path_carry()` | `TUNE CARRY 0` |
 | The wall ahead in a curve's cell says where that curve starts (up to 25 mm from the path's place, weighed against it) | `path_front()` | `TUNE FRONT_CURVE 0` |
@@ -215,6 +215,10 @@ the 7 minutes. With the races' new costs and the search's clock (12-24,
 `measurements.md`) the best time goes from -6.0 to -6.3 %; and drawing the robots' errors
 again, 501 mazes with some race against 523, 78.4 % of the races against 99.8 and -5.7 %.
 Starting by race 2.5 or 2.6, not 2.4: 0.8 % more, in the mazes whose search is long.
+
+The firmware of 12-25, both speeds in, by the order of its races (1046 competitions, two
+robots a maze; 99.7-99.8 % of the races get there in all four): after a 2.4, straight to 2.6
+instead of through 2.5, the best time 1.1 % sooner; starting by 2.5, 1.3; by 2.6, 1.5.
 
 ## 5. In another light, on other walls
 
@@ -489,19 +493,19 @@ races instead of 9.
 
 ## 9. On the robot
 
-The plan is in `docs/testing.md`. One start displaced on purpose tells the
-rules apart in three races, better than many normal ones: layout E, race 2.4
-with `CAL RUN`, the robot placed 15 mm behind the start cell's centre. Expected
-(mean of 30 simulated robots, 2-6 mm sd between them):
+12-25, on layouts E, J and F: two searches, 12 races, three straights along posts and 20
+laps, no touch; the tables are in `docs/testing.md`. In short:
 
-| | first curve late by the wall ahead | lateral after curves 1-6, mm |
-|---|---|---|
-| all on | -3 mm | -3, +1, 0, +1, +1, +1 |
-| `FRONT_CURVE 0` | -16 mm | -13, +4, 0, +2, +2, +1 |
-| all off | -15 mm | -14, +5, -11, +8, -7, -1 |
-
-The times to expect on E are in the plan too: there the simulator gives the old
-firmware the real ones (race 2.4 4.16 s, the robot 4.16; 2.6 3.45 s, 3.43).
+- What the recordings said the rules would do (section 3: 11.3 -> 5.4 mm), they did: 3.6 to
+  6.7 mm rms after a curve in eight races on E, by the robot's own readings; 8.0 in one
+  with them off. By a video from above, a race that read 5.5 was 3.9.
+- One start 20 mm behind on purpose tells the rules apart in a race or two, better than
+  many normal ones: the first curve 6 mm inside, 13 without the wall ahead.
+- Where there are no side walls, the posts: 10 mm off to 1 in three posts, and to 17 without
+  them; turned 5.5 deg, they stop it 14 mm off instead of ~50.
+- With the drift learnt, 80 curves in one move at 480 without falling 3.3 deg behind. The same
+  move had ended in a `SLIPPED` on 11-17.
+- So the two speeds they were for came in: chains of curves at 480 and a run-up at 2500.
 
 ## 10. Reproduce
 

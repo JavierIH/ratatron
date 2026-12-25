@@ -23,9 +23,10 @@ The numbers behind the constants that docs/design.md does not already give
   the target recedes as they improve. `FRONT_TRACK_REF_MM` 92: aiming at
   94 itself ended 2-4 mm long (delay 50); with the delay at 22 the 116
   stops since 10-08 read 82-96, median 90 (by session 92, 90, 88, 87, 91).
-- `FRONT_WALL_REF_MM` 88 since 12-23 (94 before; from recordings, still to
-  validate on the robot, `TUNE ALIGN_REF`): centred, the front pair reads
-  85-88. 85.1 from the 75 real `CAL TURN +-1` facing a wall (the same wall
+- `FRONT_WALL_REF_MM` 88 since 12-23 (94 before): centred, the front pair reads
+  85-88; 85.5 +- 1 by the video of 12-25 (12 stops, and SL 91 / SR 74 at the sides,
+  for 89 / 76). In that day's search every alignment went forwards, 5.2 mm (13,
+  median). 85.1 from the 75 real `CAL TURN +-1` facing a wall (the same wall
   read by the fronts before the turn and by a side sensor after it;
   quartiles 82-87, the six sessions' medians 83-87), 88 from the `CHECK` of
   10-08, 89 from 28 pairs of stops facing opposite ways. At 94 the
@@ -93,9 +94,10 @@ The numbers behind the constants that docs/design.md does not already give
   keeps the crooked starts as before (|y| at the cell centres 2.81 ->
   2.90 mm, 2.77-3.6 over the sweep); 10-12 with 20 let one edge
   through (23 mm off).
-- Races speed up at `RACE_ACCEL_MM_S2` (2000) and brake at `ACCEL` (3000)
-  since 12-23 (both at 2000 before; from recordings, still to validate on
-  the robot, `ACCEL 2000` before the race is the old braking). Braking at
+- Races speed up at `RACE_ACCEL_MM_S2` (2500 since 12-25, 2000 from 11-17) and
+  brake at `ACCEL` (3000, since 12-23). On the robot, 12-25: at 2500 three races
+  and 20 laps left the first straight parallel to the walls (-0.7, +1.6, +0.7 deg)
+  and got to E's goal 0.04 s sooner than at 2000 (2.62 s). Braking at
   3000 did not slip: the encoders' travel against the front IR over the
   last ~135 mm of the real straights -1.6 mm at 900 (16), -3.3 at 800 (12),
   -0.8 at 600 (10), -2.4 at 300 (22) (medians; -20 at 5000, one), and the
@@ -106,22 +108,22 @@ The numbers behind the constants that docs/design.md does not already give
   40 to 100 mm after the start (three races), from where the side readings jump
   1.3-2.3 mm: the centring asks for a turn there that the wheels make and the
   robot does not. It is not always so (+0.5 deg, sd 3.8, on 16 earlier
-  straights): the floor and the wheels decide, so `TUNE RACE_ACCEL` is there to look for its limit
-  between 2000 and 3000 and goes once found. Time over 600 routes of random
+  straights): the floor and the wheels decide. Time over 600 routes of random
   mazes (host): braking at 3000 -1.5 % (2.4 17.34 -> 17.07 s, 2.5 13.98 ->
   13.76, 2.6 13.34 -> 13.14); a run-up at 2500 another -1.1 %, at 3000 -1.8 %.
   The limit holds out of the curves too: on the last straight of layout E
   (11-17) the heading against the walls drifted 4.8 deg per 100 mm speeding up
   at 3000 (4 races, se 0.65) and 2.8 at 2000 (2, se 0.85).
-- The lateral error carried past a curve (`TUNE CARRY` 1, 0 = as before
-  12-23; from recordings, still to validate on the robot): after a curve's
+- The lateral error carried past a curve (since 12-23; on the robot 12-25,
+  `testing.md`): after a curve's
   90 deg what was left or right of the line is behind or ahead on it, and
   the encoders do not know. In the real races with `CAL RUN` (09-26, 09-27,
   11-17) the lateral the side walls gave before a curve against the
   along-track error the front wall gave after it: slope 1.15, r 0.91 (181
   curves); taking it off leaves 6.5 mm rms of 15.7 (11-17 alone: 6.5 of 17.8).
-- The wall ahead of a curve says where it starts (`TUNE FRONT_CURVE`, 0 = as
-  before 12-23; from recordings, still to validate on the robot). The front
+- The wall ahead of a curve says where it starts (since 12-23; on the robot
+  12-25: from 20 mm behind the start's centre the first curve ended 6 mm inside,
+  13 without it). The front
   pair far away reads short, alike in the 131 recordings that approach a wall
   (reading less real, mm): -0.3 at 140-150, -3.6 at 160-170, -6.1 at 170-180
   (sd 2.3), -9.1 at 180-190, -11.7 at 190-200, -17.5 at 210-220, then it
@@ -138,8 +140,8 @@ The numbers behind the constants that docs/design.md does not already give
   hence `CURVE_FRONT_PRIOR` 20 readings, the path's own weight (0 to 40 tried:
   the same at home, better in the light).
 - Another light, other walls (`LIGHT_MEAN_MM` 1000, `LIGHT_PER_MM` 5.1,
-  `ir_as_home()`; `TUNE LIGHT`, 0 = as before 12-24; from recordings and
-  simulation, still to validate on the robot). The cubics are this house's.
+  `ir_as_home()`; since 12-24, from recordings and simulation; on the robot 12-25,
+  in home's light: -11 to +6 counts learnt). The cubics are this house's.
   Counts added to every reading bring a wall 4-5 mm nearer per 50 on the centre
   line and 14 at the 173-200 mm where a race reads the wall ahead; walls that
   reflect 15 % less take SL 15 mm and SR 9 farther. No recording could show it:
@@ -172,12 +174,13 @@ The numbers behind the constants that docs/design.md does not already give
   - Each run starts it afresh: on the recorded straights an estimate 200 counts too
     high takes 1.3 to 2.2 m to come down, one of 300 up to 5 m and one of 400 never
     (both walls read past `SIDE_WALL_TRACK_MM`).
-  - To calibrate the centres or the cubics, `TUNE LIGHT 0` first: with it on, SL +
-    SR reads 165 by construction. The recordings keep raw counts and the
+  - To calibrate the centres or the cubics, raw counts, not mm: between two walls
+    SL + SR reads 165 by construction. The recordings keep raw counts and the
     `light` there was; `ratatron calib` takes it off as the robot did.
 - What the front pair reads off is learnt from where it leaves the robot
-  (`FRONT_LEARN` 0.15 of the lateral error after each turn it placed; `TUNE
-  FRONT_LEARN`, 0 = not, after a reset). Before a curve: 0.1 to 0.4 tried, from
+  (`FRONT_LEARN` 0.15 of the lateral error after each turn it placed). On the
+  robot (12-25): 0 at the stops, +0.6 to +3.1 mm before curves in 12 races, -9.8
+  after 80 curves to the same side. Before a curve: 0.1 to 0.4 tried, from
   0.25 up it chases each curve's own scatter. At a stop facing a wall: 56
   recorded quarter turns ended 0.96 x (F - 83.7) mm off the next corridor's line
   (F the front pair's mean at rest), 3.5 mm rms of scatter: 10.6 mm rms aiming at
@@ -185,8 +188,9 @@ The numbers behind the constants that docs/design.md does not already give
   the front pair 6 mm long / short: 98.1 and 98.6 % end well without it, 99.0 and
   99.3 with it (1052 each).
 - Heading drift (`STEER_DRIFT_DEG` 1.0 a curve, `STEER_NOISE_MM` 2.0;
-  `TUNE STEER_DRIFT` 0 = as before 12-23; from recordings, still to validate
-  on the robot): the encoder heading that runs parallel to the walls was
+  since 12-23; on the robot 12-25: 80 curves in one move without falling 3.3
+  deg behind, 7.7 to 14 and a `SLIPPED` before): the encoder heading that runs
+  parallel to the walls was
   -0.7 deg (sd 1.7) on the first straight of 55 real races and -2.4 (sd 3.1,
   from -9.8 to +6.0) on the last, 4-6 curves later: ~1 deg a curve once the
   first one's spread is off. The curves clamped the centring's offset to
@@ -220,23 +224,24 @@ The numbers behind the constants that docs/design.md does not already give
     last straight of layout E, where it hid the drift and the carry of that
     staircase (`design.md`). Without it the real curves end 0 mm off at 300
     and 400 and 2-3 inside at 480; with it, 3-7 outside. Goes with
-    `CURVE_PRE_V0_MM_S` once the robot confirms it (`TUNE CURVE_PRE_SLIP 7`: as
-    before).
+    `CURVE_PRE_V0_MM_S` (12-25).
 - A corridor's heading is trusted by the mm of wall read, not by the distance
   between its first and last readings: in the `CAL STRAIGHT` and `CAL LAPS`
   recordings, a side seen for less than 45 mm (88 times: posts, edges) was off by
   6.7 mm (median; 36 over 10 mm), at the end of one seen for 90 mm or more (346)
   by 1.9.
-- Posts (`STEER_POST_NEAR_MM` 8, `STEER_POST_MM` 300; `TUNE POSTS` 0 = as before
-  12-24; from recordings, still to validate on the robot). In every recording so
-  far, 36 posts were passed with nothing on that side before and after. At
+- Posts (`STEER_POST_NEAR_MM` 8, `STEER_POST_MM` 300; since 12-24). In every
+  recording up to 11-17, 36 posts were passed with nothing on that side before and after. At
   250-305 mm/s they read 7.6-8.1 mm nearer than the wall would (sd 1-1.6), flat
   over 10-15 mm of travel; at 530-690, 2-3 mm nearer (12 in `CAL LAPS`, a sample
   every 32 ms; 2 more fell between two samples); at 711-737, 0 and +1; after a
   curve or a turn, farther. So the error is one-sided: a blurred post never reads
   nearer than it is. All 175 straights, 57 races and 5 laps through the firmware's
   detector: no false alarm, and the posts that say something agree with the wall
-  on the other side within 1-4 mm.
+  on the other side within 1-4 mm. On the robot (12-25, layout J, the truth by a
+  video from above): at 450 mm/s near posts read 4.4 mm nearer than a wall would, so
+  with 8 the robot stops short of the line, never past it; 10 mm off, it was 1 off
+  three posts later, and 17 without them.
 - What they are worth, simulated (the posts 5 mm nearer, the side sensors
   averaging over their period), runs that fail without -> with them; in the rows
   of 3156 and 9468, half on seeds never used to choose the rule:
@@ -274,12 +279,13 @@ The numbers behind the constants that docs/design.md does not already give
   off by then. No search of the real logs turned in place more than twice in a row.
   Simulated searches that fail, on unused seeds: 3 -> 1 of 4208, 80 -> 79 and 4 -> 2
   of 1052 with those counts and that lamp; the same time.
-- `CURVE_CHAIN_SPEED` 400 is from before the carry and the drift: with them,
-  chains at 480 (`TUNE CURVE_CHAIN 480`, to try on the robot) finish as often
-  in simulation (526 real mazes, 3 robots each: 98.5 % there and back, 98.8 %
-  at 400) and take 5.5 % off race 2.6 (16.37 -> 15.45 s). On the recordings, what
-  the rules leave after a real curve scatters 5.4 mm (sd) at 480, 4.5 at 300 and
-  at 400.
+- Chains of 3 curves or more ran at 400 mm/s at most from 11-17 to 12-25
+  (`CURVE_CHAIN_SPEED`), for the errors that added up along them; since 12-23 the
+  carry and the drift take those off. Simulated (526 real mazes, 3 robots each),
+  at 480 as many finish, 98.5 % there and back against 98.8 at 400, and race 2.6
+  is 5.5 % sooner (16.37 -> 15.45 s). On the robot (12-25, E's six curves in a row):
+  2.62 s to the goal's cell against 3.04, and 3.6 to 6.7 mm rms after a curve in
+  four races against 4.4 in one (by the video, one that read 5.5 was 3.9).
 - Curves at 400 mm/s: 2.3 m/s^2 sideways (braking at 5 slipped, 3 was near
   the grip limit), 4400 deg/s^2 at the ramps (in-place turns use 5000),
   outer wheel at 560 mm/s. The robot follows the reference a few ms late,
@@ -328,8 +334,9 @@ The numbers behind the constants that docs/design.md does not already give
 
   4 / 3 is faster in 34-36 mazes (up to 11 %) and slower in 0-2 (up to 0.9 %); 1 / 1
   faster in 51-90 and slower in 17-56 (up to 3.3 %), its searches 2 % longer (4 / 3:
-  0.5 %, and none with 3 % noise). With `RACE_ACCEL` 2500 and chains at 480 the same,
-  but for race 2.6 (+0.04 %). They were 2 and 1 by 600 random mazes (`host_tests
+  0.5 %, and none with 3 % noise). With the two speeds of 12-25 (a run-up at 2500,
+  chains at 480) 2 / 1 takes 21.68, 17.61 and 15.76 s, 4 / 3 -0.35, -0.16 and +0.04 %, the
+  fastest found -0.50, -0.19 and -0.03 %: they stay. They were 2 and 1 by 600 random mazes (`host_tests
   --costs`), where the two are within 4 ms. A planner by the clock itself, the last
   row, has too little left to win.
 - `OPTIMIZE_MAX_S` 240 (12-24; before, 800 actions past the goal): seconds after START
