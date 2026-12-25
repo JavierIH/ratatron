@@ -397,8 +397,6 @@ static move_result_t back_up(float traveled){
 static uint8_t curve_from_tuning(curve_t *c){
     if(!curve_setup(c, curve_radius, curve_ramp, curve_angle, CELL_MM)) return 0;
     c->slip_k = curve_slip / (CURVE_SLIP_VREF_MM_S * CURVE_SLIP_VREF_MM_S);
-    c->chain_min = CURVE_CHAIN_MIN;
-    c->chain_v = CURVE_CHAIN_SPEED;
     return 1;
 }
 

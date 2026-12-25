@@ -44,11 +44,11 @@ def convert(path, light=0, walls=1.0):
     fwd = [t / number("ticks_per_mm", 9.05) for t in analyze.average_ticks(rec)]
     on = [i for i in range(rec.n) if analyze.motor_on(rec, i)]
     end = min(on[-1], next(i for i in range(rec.n) if ref_f[i] >= max(ref_f) - 0.05))
-    chain = 400.0 if os.path.basename(path) >= "2026-11-17" else 0.0     # the chains' speed limit, not in the dump
+    chain = 400.0 if os.path.basename(path) >= "2026-11-17" else 480.0     # from then to 12-25, the speed limit of 3 curves in a row or more
     v = min(number("curve", 480.0), number("fast", 900.0), number("curve_vmax", 480.0))
     pre, post = number("curve_pre", 4.5), number("curve_post", 4.5)
     curves = analyze.run_curves(ref_f[:end + 1], ref_r[:end + 1],
-                                analyze.curve_encoder_angle(rec, min(v, chain or v)), number("curve_len", 140.0))
+                                analyze.curve_encoder_angle(rec, min(v, chain)), number("curve_len", 140.0))
     if not curves:
         return None
     route, edge = "", analyze.CELL_MM / 2
@@ -57,9 +57,10 @@ def convert(path, light=0, walls=1.0):
         edge = b + post
     route += "0" * max(1, round((max(ref_f) - edge) / analyze.CELL_MM + 0.5))
     pre_slip, v0 = number("curve_pre_slip", 0.0), number("curve_pre_v0", 300.0)      # until 12-23 a fast curve started later
-    top = min(v, chain) if chain and re.search("[RL]{3}", route) else v
-    later = pre_slip * max(top * top - v0 * v0, 0.0) / (480.0 ** 2 - v0 * v0)
-    header = "%s %.0f %.0f %.2f %.2f %.5f 8.0 0.6" % (route, v, chain, number("curve_angle", 90.0), number("curve_slip", 0.0), later)
+    if re.search("[RL]{3}", route):
+        v = min(v, chain)       # (no race mixed these with other curves)
+    later = pre_slip * max(v * v - v0 * v0, 0.0) / (480.0 ** 2 - v0 * v0)
+    header = "%s %.0f %.2f %.2f %.5f 8.0 0.6" % (route, v, number("curve_angle", 90.0), number("curve_slip", 0.0), later)
     cubics = " ".join(c.strip().rstrip("fF") for s in ("fl", "fr", "sl", "sr") for c in rec.meta["ir_cal_" + s].split(","))
     ir = [[min(x, DARK) + max(x - DARK, 0) * walls + light for x in rec.data["raw_" + s]] for s in ("fl", "fr", "sl", "sr")]
     rows, base = [], fwd[on[0]] - ref_f[on[0]]

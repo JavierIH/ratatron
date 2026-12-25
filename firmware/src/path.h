@@ -23,8 +23,6 @@ typedef struct {
     float pre, post;    // mm straight inside the cell before and after the curve (geometry)
     float k, k_ramp;    // 1/radius (per mm) and its rate along a ramp (per mm^2): no divisions in SysTick
     float slip_k;       // deg added to `angle` per (mm/s)^2 of the path's curve speed (0 after curve_setup)
-    uint8_t chain_min;  // curves in consecutive cells from which...
-    float chain_v;      // ...each of them is taken at most at this, mm/s (0 after curve_setup: no limit)
 } curve_t;
 
 // The curve from its shape; 0 if impossible or it does not fit its cell.
@@ -34,12 +32,10 @@ float curve_progress(const curve_t *c, float u);
 
 typedef struct {
     run_path_t path;
-    curve_t shape;          // the curve as given (slip terms included)
-    curve_t curve;          // the next (or current) curve as taken at its speed
+    curve_t curve;          // its curves, the slip at their speed in the angle
     float cell_mm;
-    float v_straight, v_curve;  // mm/s, the latter the next or current curve's
+    float v_straight, v_curve;  // mm/s
     float accel, brake;         // mm/s^2, speeding up and slowing down
-    float v_route_curve;    // mm/s, the curves' speed outside chains
     float length;           // mm, start to end as planned
     float stop_at;          // mm, where the run ends: moves with a wall seen at the end, or earlier to stop short
     float s, v;             // reference: distance along the path, speed

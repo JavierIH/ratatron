@@ -19,11 +19,11 @@ static float mm_of(const float c[4], float raw, float light){
 
 int main(void){
     char route[PATH_MAX_CELLS + 1];
-    float v_curve, chain, angle, slip, later, kp, kd, front_long, light, lit;     // later: its curves started this much later
+    float v_curve, angle, slip, later, kp, kd, front_long, light, lit;     // later: its curves started this much later
     float cubic[4][4], ref, deg, at, raw[4];     // FL, FR, SL, SR
     int carry, front, drift, room;                                          // each rule on or off
-    if(scanf("%64s %f %f %f %f %f %f %f %d %d %d %d %f %f %f", route, &v_curve, &chain, &angle, &slip, &later, &kp, &kd,
-             &carry, &front, &drift, &room, &front_long, &light, &lit) != 15) return 1;
+    if(scanf("%64s %f %f %f %f %f %f %d %d %d %d %f %f %f", route, &v_curve, &angle, &slip, &later, &kp, &kd,
+             &carry, &front, &drift, &room, &front_long, &light, &lit) != 14) return 1;
     for(int i = 0; i < 16; i++) if(scanf("%f", &cubic[i / 4][i % 4]) != 1) return 1;
     int8_t turn[PATH_MAX_CELLS];
     const run_path_t path = {turn, (uint8_t)strlen(route)};
@@ -33,8 +33,6 @@ int main(void){
     if(!curve_setup(&c, CURVE_RADIUS_MM, CURVE_RAMP_MM, angle, CELL_MM)) return 1;
     c.slip_k = slip / vref2;
     c.pre += later;
-    c.chain_min = chain > 0.0f ? CURVE_CHAIN_MIN : 0;
-    c.chain_v = chain;
     path_run_t r;
     if(!path_start(&r, &path, &c, CELL_MM, PARAM_FAST_SPEED, v_curve, PARAM_ACCEL, PARAM_ACCEL)) return 1;
     steer_config_t k = {
