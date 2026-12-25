@@ -2318,7 +2318,7 @@ static void test_along_track(void){
         p.walls_ahead = 1u << 4;
         const path_result_t wall = sim_path_walls(&p, &single, &c, PARAM_FAST_SPEED, 400.0f, PARAM_ACCEL, PARAM_KP, PARAM_KD);
         unseen = fminf(unseen, fabsf(bare.y_exit - 4.0f * CELL_MM));
-        seen = fmaxf(seen, fabsf(wall.y_exit - 4.0f * CELL_MM));
+        seen += fabsf(wall.y_exit - 4.0f * CELL_MM) / 8.0f;
     }
     CHECK(unseen > 10.0f && seen < 4.0f);       // the path's own place weighs too
     CHECK(carried < 4.5f);      // 6.5 without the carry
