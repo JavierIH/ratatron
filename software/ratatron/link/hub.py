@@ -95,6 +95,12 @@ class Hub:
         c.close()
         self.say('tool left (%d attached)' % len(self.clients))
 
+    def answer(self, c, text):
+        try:
+            c.sendall((text + '\n').encode())
+        except OSError:
+            pass        # it has left already: run() drops it when it reads its end
+
     def from_client(self, c, data):
         self.clients[c] += data
         while b'\n' in self.clients[c]:
@@ -105,11 +111,11 @@ class Hub:
             if text.startswith('/note '):
                 msg = self.capture.note(text[6:])[1]
                 self.record('!', msg)
-                c.sendall((msg + '\n').encode())
+                self.answer(c, msg)
                 continue
             if not self.port:
                 self.record('!', 'not sent (no link): ' + text)
-                c.sendall(b'!! not sent: the robot is not connected\n')
+                self.answer(c, '!! not sent: the robot is not connected')
                 continue
             try:
                 self.port.write((text + '\n').encode())

@@ -148,7 +148,7 @@ root; everything else from the root):
   repo: 520 classic 16x16). `ratatron cycles` runs the firmware ELF's
   planner on an emulated M3 (unicorn): cycles per pop without the robot.
 - `software/tests/` (`python3 -m unittest discover -s software/tests`):
-  monitor and calibration analysis tests. They replay `--transcript` output,
+  monitor, calibration analysis and link hub tests. They replay `--transcript` output,
   so they also check that the monitor's planner makes the same decisions as
   the firmware. `ratatron test` runs everything (host tests, small planner
   queue, these); `ratatron flash ENV` flashes.
